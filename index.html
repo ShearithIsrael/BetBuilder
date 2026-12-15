@@ -127,8 +127,12 @@ button{font:inherit;color:inherit}
 .skip{font-family:'Press Start 2P',monospace;font-size:clamp(6px,1.6vw,8px);background:transparent;border:1px solid var(--line);color:#9a94c0;border-radius:4px;padding:7px 10px;cursor:pointer}
 .fb{min-height:28px;margin-top:6px;font-family:'Press Start 2P',monospace;font-size:clamp(8px,2.2vw,12px);text-align:center;line-height:1.6;padding:0 10px}
 .fb.ok{color:var(--green)}.fb.no{color:var(--red)}.fb.info{color:var(--purple)}
-.next{margin:8px auto 0;display:none}
-.next.on{display:inline-block;animation:pop .3s}
+.next{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:30;margin:0;display:inline-block;visibility:hidden;pointer-events:none}
+.next.on{visibility:visible;pointer-events:auto;animation:popc .3s}
+@keyframes popc{0%{transform:translateX(-50%) scale(.6)}60%{transform:translateX(-50%) scale(1.15)}100%{transform:translateX(-50%) scale(1)}}
+.next.good{background:linear-gradient(135deg,#3de89a,#1fae6a);box-shadow:0 3px 0 #0d6a3e;color:#04210f;font-size:clamp(14px,3.6vw,20px);padding:10px 26px}
+.next.good .heb{font-family:'Noto Serif Hebrew',serif;font-weight:900;font-size:1.35em;letter-spacing:0}
+#screen-play .scene,#screen-play .hud{flex-shrink:0}
 
 /* ── END ── */
 #screen-end{gap:12px;text-align:center}
@@ -240,7 +244,7 @@ button{font:inherit;color:inherit}
 .world-chips button.cur{color:#07071a;background:var(--gold);border-color:var(--gold)}
 .world-chips button.done{border-color:var(--green)}
 /* short screens (laptops, small phones): squeeze the play screen so NEXT always fits */
-#screen-play{overflow-y:auto;overflow-x:hidden;padding-bottom:16px}
+#screen-play{overflow-y:auto;overflow-x:hidden;padding-bottom:76px}
 @media (max-height:820px){
   #screen-play .scene{height:clamp(130px,27vh,230px)}
   #screen-play.chartmode .scene{height:clamp(100px,16vh,150px)}
@@ -634,7 +638,7 @@ function showQ(){
   killRec(); stopVoice(); MIC.buf = '';
   var q = R.q = R.qs[R.i]; q.tries = 0; q.done = false;
   hud(); fb('');
-  document.getElementById('next').classList.remove('on');
+  var nbx = document.getElementById('next'); nbx.classList.remove('on', 'good'); nbx.innerHTML = 'NEXT ▶';
   var lv = ACT(), L = ACTS[lv - 1], body = document.getElementById('q-body'), A = document.getElementById('answers');
   document.getElementById('screen-play').classList.toggle('chartmode', lv === 7 || lv === 8);
   document.getElementById('screen-play').classList.toggle('simple', lv === 1 || lv === 4);
@@ -755,9 +759,10 @@ function correct(){
   if (Math.round(10 * (R.i + 1) / R.qs.length) > SITE.n) siteAdd(); sfxGood();
   binaBuild();
   var lv = ACT();
-  var praise = pick([['כָּל הַכָּבוֹד!', 'GREAT!'], ['יֹפִי!', 'NICE!'], ['מְצֻיָּן!', 'EXCELLENT!'], ['אַלּוּף!', 'CHAMP!']]);
-  if (first) { fb('', 'ok'); document.getElementById('fb').innerHTML = '<span class="heb" style="font-size:1.5em;font-family:\'Noto Serif Hebrew\',serif">' + praise[0] + '</span> &nbsp;' + praise[1]; }
-  else fb('Got it! ✓', 'ok');
+  var praise = pick(['כָּל הַכָּבוֹד!', 'יֹפִי!', 'מְצֻיָּן!', 'אַלּוּף!']);
+  fb('');
+  var nb0 = document.getElementById('next'); nb0.classList.add('good');
+  nb0.innerHTML = '<span class="heb">' + (first ? praise : 'נָכוֹן!') + '</span> ▶';
   document.querySelectorAll('.ans').forEach(function(x){ x.disabled = true; });
   // show (and read) the whole modern sentence
   var p = heSentenceParts(q.v, q.t, q.p);
@@ -776,7 +781,6 @@ function correct(){
   clearTimeout(MIC.adv);
   if (auto) MIC.adv = setTimeout(function(){ if (R.q === q && MIC.on) nextQ(); }, 5000);   // the mic stays on: next question after 5 seconds
   var nb = document.getElementById('next'); nb.classList.add('on');
-  setTimeout(function(){ try { nb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch(e) {} }, 60);   // never hide NEXT below the screen
   R.i++; hud();
 }
 function miss(msg){
@@ -1062,9 +1066,9 @@ var PLAYMOON_KEY = '';
 function drawPlayMoon(force){
   var cv = document.getElementById('play-moon'), P = document.getElementById('screen-play'), sc = document.getElementById('scene'); if (!cv || !sc) return;
   var pr = P.getBoundingClientRect(), r = sc.getBoundingClientRect(), W = P.clientWidth;
-  var sTop = r.top - pr.top + P.scrollTop, sH = r.height, hz = sTop + sH * .2, bottom = Math.max(P.clientHeight, P.scrollHeight) - 4;
+  var sTop = r.top - pr.top + P.scrollTop, sH = r.height, hz = sTop + sH * .2, bottom = P.clientHeight - 4;
   var key = [W, P.clientHeight, Math.round(sTop), Math.round(sH), Math.round(bottom)].join(','); if (!force && key === PLAYMOON_KEY) return; PLAYMOON_KEY = key;
-  var R = Math.max(W * .62, (bottom - hz) / 2, sH), H = Math.max(P.clientHeight, bottom + 4), dpr = Math.min(2, window.devicePixelRatio || 1);
+  var R = Math.max(W * .62, (bottom - hz) / 2, sH), H = P.clientHeight + 400, dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.fillStyle = '#06061a'; c.fillRect(0, 0, W, H);
@@ -1848,7 +1852,7 @@ function sayHe(text, cb){
 // two songs: the klezmer theme on the opening page and the library, the level song while building
 var MUS_MENU = document.getElementById('music-menu'), MUS_LEVEL = document.getElementById('music'), MUS_L1 = document.getElementById('music-l1'), MUS_L3 = document.getElementById('music-l3'), MUS_STARTED = false;
 var MUS = MUS_MENU, MUSIC_LVL = load('betbinyan-musvol', 0.5), MUS_ON = load('betbinyan-muson', true), DUCKED = false;
-function musVol(){ MUS.volume = Math.max(0, Math.min(1, 0.4 * MUSIC_LVL * (DUCKED ? 0.3 : 1))); }
+function musVol(){ MUS.volume = Math.max(0, Math.min(1, 0.4 * MUSIC_LVL * (DUCKED ? 0.75 : 1))); }
 function duck(on){ DUCKED = on; musVol(); }
 function setMusicLevel(v){ MUSIC_LVL = v; save('betbinyan-musvol', v); musVol(); var ic = !MUS_ON || v === 0 ? '🔇' : v < .4 ? '🔈' : '🔉'; document.getElementById('mus-btn').textContent = ic; var hm = document.getElementById('hud-mus'); if (hm) hm.textContent = ic;
   ['mus-range', 'hud-range'].forEach(function(id){ var r = document.getElementById(id); if (r && +r.value !== Math.round(v * 100)) r.value = Math.round(v * 100); }); }
