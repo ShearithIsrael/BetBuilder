@@ -265,6 +265,12 @@ button{font:inherit;color:inherit}
 #mus-vol{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:18px;border:1px solid var(--line);background:rgba(13,13,46,.85);font-size:15px;line-height:1}
 #screen-title,#screen-end,#screen-lib{padding-bottom:56px}
 body.playing #mus-vol{display:none}
+/* the moon fills the whole width of the page (opening page and end screen) */
+#screen-title,#screen-end{overflow-x:hidden}
+#screen-title .hub-city,#screen-end .end-city{width:100vw;max-width:none;flex-shrink:0}
+/* Bina stays next to the town (where she was before), not out at the edge of the wider moon */
+#screen-title .hub-hero{left:max(1%,calc(50% - 274px));width:min(22%,124px)}
+#screen-end .hub-hero{left:max(1%,calc(50% - 294px));width:min(22%,132px)}
 .hud-mus{display:flex;align-items:center;gap:4px;flex:none}
 .hud-mus input{width:clamp(50px,12vw,90px);accent-color:var(--gold);margin:0;cursor:pointer}
 #mus-vol input{width:clamp(60px,16vw,100px);accent-color:var(--gold);margin:0;cursor:pointer}
@@ -1283,10 +1289,11 @@ function binaBuild(){
 }
 function binaOops(){ var rest = (ACT() === 7 || ACT() === 8) ? 'plan' : 'idle'; binaPlay('p-hero', [['idle', 700]], rest); }
 // on the opening page she waves, strolls across the moon, sings along to the music, and strolls back
+function heroLeft(p){ return 'max(' + p + '%, calc(50% - 280px + ' + (p * 5.6).toFixed(1) + 'px))'; }
 function binaStroll(id, from, to, ms, flip, then){
   var box = document.getElementById(id); if (!box) return;
-  box.style.transition = 'none'; box.style.left = from + '%'; box.classList.toggle('flip', !!flip); void box.offsetWidth;
-  box.style.transition = 'left ' + ms + 'ms linear'; box.style.left = to + '%';
+  box.style.transition = 'none'; box.style.left = heroLeft(from); box.classList.toggle('flip', !!flip); void box.offsetWidth;
+  box.style.transition = 'left ' + ms + 'ms linear'; box.style.left = heroLeft(to);
   binaPlay(id, rep(WALK, Math.ceil(ms / 840)), null, false);
   BANIM[id + 'w'] = setTimeout(then, ms);
 }
