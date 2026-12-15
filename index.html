@@ -199,6 +199,10 @@ button{font:inherit;color:inherit}
 .hub-go{font-size:clamp(10px,2.9vw,15px)!important;padding:14px 22px!important;line-height:1.7;max-width:min(520px,94vw);animation:pop .4s}
 .hub-go .heb{font-family:'Noto Serif Hebrew',serif;font-size:1.6em;font-weight:900;vertical-align:middle}
 .hub-go small{display:block;font-size:.72em;opacity:.75;margin-top:2px}
+#hub-go{display:flex;align-items:center;gap:14px;text-align:center}
+.hub-go .go-txt{flex:1}
+.play-ic{flex:none;position:relative;width:clamp(36px,8vw,50px);height:clamp(36px,8vw,50px);border-radius:50%;background:#07071a;box-shadow:inset 0 0 0 3px rgba(7,7,26,.25),0 2px 6px rgba(0,0,0,.35)}
+.play-ic::after{content:'';position:absolute;left:54%;top:50%;transform:translate(-50%,-50%);border-style:solid;border-width:.62em 0 .62em 1.05em;border-color:transparent transparent transparent var(--gold);font-size:clamp(12px,2.8vw,17px)}
 .hub-heroes{display:flex;gap:8px;justify-content:center}
 .hub-heroes button{width:clamp(40px,11vw,54px);height:clamp(40px,11vw,54px);border-radius:50%;border:2px solid var(--line);background:rgba(13,13,46,.8);cursor:pointer;padding:0;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
 .hub-heroes button img{height:118%;width:auto;margin-bottom:-12%}
@@ -284,9 +288,9 @@ button{font:inherit;color:inherit}
 .root-big{font-size:clamp(44px,12vw,76px);font-weight:900;color:var(--gold);line-height:1.1;letter-spacing:4px;text-shadow:0 0 18px rgba(245,200,66,.35)}
 .root-en{font-size:clamp(18px,4.6vw,24px);color:#b9b2d6;margin-top:-4px}
 .world-chips{display:flex;gap:6px;justify-content:center}
-.world-chips button{font-family:'Press Start 2P',monospace;font-size:clamp(6px,1.6vw,8px);color:#b9b2d6;background:rgba(13,13,46,.8);border:1px solid var(--line);border-radius:14px;padding:5px 10px;cursor:pointer}
+.world-chips button{font-family:'Press Start 2P',monospace;font-size:clamp(7px,2.1vw,11px);color:#b9b2d6;background:rgba(13,13,46,.8);border:1px solid var(--line);border-radius:16px;padding:7px clamp(7px,2.4vw,14px);cursor:pointer;white-space:nowrap}
 .world-chips button .heb{font-family:'Noto Serif Hebrew',serif;font-size:1.7em}
-.world-chips button.cur{color:#07071a;background:var(--gold);border-color:var(--gold)}
+.world-chips button.cur{color:#07071a;background:#ffe169;border-color:#fff1a8;box-shadow:0 0 10px rgba(255,225,105,.45)}
 .world-chips button.done{border-color:var(--green)}
 .world-chips button.locked{opacity:.45;border-style:dashed;cursor:not-allowed}
 .world-chips button.nope{animation:shake .4s}
@@ -684,7 +688,7 @@ function renderHub(){
   if (!open(LEVELS[CFG.level - 1].w)) { var g0 = all[WORLDS[0].id] || []; CFG.level = 1; for (var k = 0; k < 6; k++) if (g0.indexOf(k) < 0) { CFG.level = k + 1; break; } save('betbinyan-cfg', CFG); built = cityBuilt(); nx = nextLevel0(); }
   var L = LEVELS[CFG.level - 1], B = BUILDINGS[L.b], W = curWorld();
   document.getElementById('hub-town').innerHTML = '🌙 ' + (L.w === 0 ? 'YOUR SHTETL ON THE MOON' : 'YOUR <span class="heb">' + W.he + '</span> SETTLEMENT') + ' · ' + built.length + ' OF 6 BUILDINGS';
-  document.getElementById('hub-go').innerHTML = '▶ LEVEL ' + L.k + ' · BUILD THE <span class="heb">' + B.he + '</span><small>' + B.en + ' · ' + L.en + '</small>';
+  document.getElementById('hub-go').innerHTML = '<span class="play-ic" aria-hidden="true"></span><span class="go-txt">LEVEL ' + L.k + ' · BUILD THE <span class="heb">' + B.he + '</span><small>' + B.en + ' · ' + L.en + '</small></span>';
   binaHub();
   var O = document.getElementById('hub-opts'), set = SETS.filter(function(x){ return x.id === CFG.set; })[0] || SETS[0];
   O.innerHTML = '<div class="world-chips" id="world-chips"></div>';
@@ -692,7 +696,7 @@ function renderHub(){
   var WC = document.getElementById('world-chips');
   WORLDS.concat([{ id:'fut', he:'עָתִיד', en:'FUTURE', soon:true }]).forEach(function(w, wi){ var b = document.createElement('button');
     var locked = w.soon || !open(wi);
-    b.innerHTML = (locked ? '🔒 ' : '') + (wi + 1) + ' · <span class="heb">' + w.he + '</span> ' + w.en;
+    b.innerHTML = (locked ? '🔒 ' : '') + '<span class="heb">' + w.he + '</span> ' + w.en;
     b.className = (L.w === wi ? 'cur' : '') + ((all[w.id] || []).length >= 6 ? ' done' : '') + (locked ? ' locked' : '');
     if (locked) { b.title = w.soon ? 'Coming soon!' : 'Finish all 6 ' + WORLDS[wi - 1].en + ' buildings first';
       b.onclick = function(){ b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); var t = document.getElementById('hub-town'), was = t.innerHTML;
@@ -1086,6 +1090,17 @@ IsoView.prototype.draw = function(o){
       sc.globalAlpha = 1; break;
     case 'label':
       var lc = this.cx, lp = this.p(o.x, o.y, z);
+      if (o.face === 'y') {   // painted onto a wall that faces +y: the text lies in that wall, at its 3-D angle
+        var ux = this.p(o.x + 1, o.y, z), uz = this.p(o.x, o.y, z + 1), K = 100;
+        lc.save(); lc.globalAlpha = a == null ? 1 : a;
+        lc.transform((ux[0] - lp[0]) / K, (ux[1] - lp[1]) / K, (lp[0] - uz[0]) / K, (lp[1] - uz[1]) / K, lp[0], lp[1]);   // 1 unit = 1/100 of a tile, x along the wall, y down the wall
+        var fs = o.s * K; lc.font = '900 ' + fs + 'px "Secular One", "Noto Serif Hebrew", serif';
+        var tw = lc.measureText(o.txt).width; if (tw > o.w * K) { fs *= o.w * K / tw; lc.font = '900 ' + fs + 'px "Secular One", "Noto Serif Hebrew", serif'; }
+        lc.textAlign = 'center'; lc.textBaseline = 'middle'; lc.direction = 'rtl';
+        lc.lineJoin = 'round'; lc.lineWidth = fs * .12; lc.strokeStyle = 'rgba(10,40,80,.55)'; lc.strokeText(o.txt, 0, fs * .06);
+        lc.fillStyle = o.c || '#fff'; lc.fillText(o.txt, 0, fs * .06);
+        lc.restore(); break;
+      }
       lc.globalAlpha = a == null ? 1 : a; lc.fillStyle = o.c || '#fff'; lc.font = '700 ' + Math.max(8, Math.round(this.tw * .26)) + 'px "Noto Serif Hebrew", serif';
       lc.textAlign = 'center'; lc.textBaseline = 'middle'; lc.fillText(o.txt, lp[0], lp[1]); lc.globalAlpha = 1; break;
   }
@@ -1126,7 +1141,7 @@ function makeBuilding(i){
     st.push(aw);
     st.push([box(.15, 2.75, 0, .4, .3, .25, '#8e5a3c'), box(2.45, 2.75, 0, .4, .3, .25, '#8e5a3c'), box(.2, 2.8, .25, .3, .2, .08, '#e67e22'), box(2.5, 2.8, .25, .3, .2, .08, '#27ae60')]);
     ex = [win('y', .7, 2.6, 0, .6, .55, '#d6f0ff'), win('y', 1.7, 2.6, 0, .6, .55, '#d6f0ff'), win('y', 1.35, 2.6, 0, .3, .58, '#5d4037'),
-      win('x', 3, 1.0, .25, .6, .4, '#d6f0ff'), label(1.5, 2.66, 1.18, 'חֲנוּת', '#fff')];
+      win('x', 3, 1.0, .25, .6, .4, '#d6f0ff'), P('label', { x:1.5, y:2.685, z:1.175, txt:'חֲנוּת', c:'#fff', face:'y', s:.34, w:2.1 })];
   } else if (i === 3) {   // בֵּית כְּנֶסֶת — synagogue
     st = blocks(.5, .5, 0, 2, 2, 2, .6, ['#e8d5a6', '#dcc796']);
     st.push([box(1.0, 1.0, 1.2, 1, 1, .35, '#dcc796')]);
@@ -1281,10 +1296,12 @@ function drawCity(v, built, anim, ghostNext, opt){
       if (y % 4 === 0 && x % 4 !== 0) v.draw(P('box', { x:x + .3, y:y + .47, z:z + .001, w:.4, d:.06, h:0, c:'#7fe7ff', a:a }));
     }
   }
-  // buildings back to front
+  // buildings back to front, with the moon traffic slotted in between them by depth
   var order = [0, 1, 2, 3, 4, 5].sort(function(a, b){ return (PLOTS[a][0] + PLOTS[a][1]) - (PLOTS[b][0] + PLOTS[b][1]); });
+  var movers = opt.traffic && !anim ? traffic(built) : [];
   order.forEach(function(i){
     var p = PLOTS[i];
+    while (movers.length && movers[0].k < p[0] + p[1] + 3) drawMover(v, movers.shift());
     if (built.indexOf(i) >= 0) {
       if (anim && anim.i === i) {
         var s = Math.max(0, (t - 1.9) / .16), n = Math.min(10, Math.floor(s)), fr = s - Math.floor(s);
@@ -1294,7 +1311,61 @@ function drawCity(v, built, anim, ghostNext, opt){
       } else drawBuilding(v, BLD[i], p[0], p[1], 10, true, null, false);
     } else if (ghostNext === i) drawBuilding(v, BLD[i], p[0], p[1], 0, false, null, true);
   });
+  movers.forEach(function(m){ drawMover(v, m); });
   if (opt.sign) worldSign(v, opt.sign, opt.rise == null ? 1 : opt.rise);
+}
+// ── moon traffic: hover-cars circle the lit roads round each finished building, astronauts stroll the
+// edges, and with a bigger town come more cars, cars going the other way, and shuttles overhead ──
+function ringPath(i){ var p = PLOTS[i], x0 = p[0] - .5, y0 = p[1] - .5, x1 = p[0] + 3.5, y1 = p[1] + 3.5;
+  return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; }
+function alongPath(pts, u, inset){   // u: 0..1 round the loop; inset pulls the point toward the middle of the loop
+  var L = [], tot = 0; for (var k = 0; k < 4; k++) { var a = pts[k], b = pts[(k + 1) % 4], l = Math.abs(b[0] - a[0]) + Math.abs(b[1] - a[1]); L.push(l); tot += l; }
+  var d = ((u % 1) + 1) % 1 * tot; for (var k2 = 0; k2 < 4; k2++) { if (d <= L[k2]) break; d -= L[k2]; } k2 = Math.min(k2, 3);
+  var A = pts[k2], B = pts[(k2 + 1) % 4], f = L[k2] ? d / L[k2] : 0, x = A[0] + (B[0] - A[0]) * f, y = A[1] + (B[1] - A[1]) * f;
+  var cx = (pts[0][0] + pts[2][0]) / 2, cy = (pts[0][1] + pts[2][1]) / 2;
+  if (inset) { x += Math.sign(cx - x) * (Math.abs(cx - x) > .6 ? inset : 0); y += Math.sign(cy - y) * (Math.abs(cy - y) > .6 ? inset : 0); }
+  return { x: x, y: y, alongX: B[1] === A[1] };
+}
+var CAR_COLS = ['#ff6b6b', '#4fc3f7', '#ffd54f', '#81c784', '#ba68c8', '#ff9f43'];
+function traffic(built){
+  var n = built.length, out = [], T = Date.now() / 1000; if (!n) return out;
+  built.forEach(function(i, j){
+    var ring = ringPath(i), dir = j % 2 ? -1 : 1;
+    var cars = 1 + (n >= 3 ? 1 : 0) + (n >= 5 ? 1 : 0);   // more buildings, busier roads
+    for (var c = 0; c < cars; c++) { var dd = c % 2 ? -dir : dir, u = T * .045 * dd + c / cars + i * .17, q = alongPath(ring, u, dd > 0 ? -.13 : .13);
+      out.push({ t: 'car', x: q.x, y: q.y, alongX: q.alongX, c: CAR_COLS[(i + c * 2) % CAR_COLS.length], ph: i + c }); }
+    if (n >= 2) { var walkers = 1 + (n >= 4 ? 1 : 0);   // astronauts on the walkway next to the plots
+      for (var w = 0; w < walkers; w++) { var uw = T * .012 * (w % 2 ? -1 : 1) + w * .5 + i * .31, qw = alongPath(ring, uw, .4);
+        out.push({ t: 'walker', x: qw.x, y: qw.y, ph: i * 3 + w }); } }
+  });
+  if (n >= 4) for (var s = 0; s < n - 3; s++) {   // shuttles crossing high over the town
+    var f = ((T * .05 + s * .37) % 1.4) - .2;
+    out.push({ t: 'ship', x: -1 + f * (CITY_W + 2), y: 2 + s * 4 + f * 3, z: 2.4 + s * .35, ph: s });
+  }
+  out.forEach(function(m){ m.k = m.t === 'ship' ? 999 : m.x + m.y; });   // shuttles fly above everything
+  return out.sort(function(a, b){ return a.k - b.k; });
+}
+function drawMover(v, m){
+  var T = Date.now() / 1000;
+  if (m.t === 'car') {   // a little hover-car: glow on the road, a body, a glass bubble
+    var bob = .1 + Math.sin(T * 4 + m.ph) * .025, L = .44, W = .26, x = m.x - (m.alongX ? L : W) / 2, y = m.y - (m.alongX ? W : L) / 2;
+    var g = v.p(m.x, m.y, 0), c = v.cx; c.fillStyle = 'rgba(127,231,255,.35)'; c.beginPath(); c.ellipse(g[0], g[1], v.tw * .22, v.tw * .1, 0, 0, Math.PI * 2); c.fill();
+    v.draw(box(x, y, bob, m.alongX ? L : W, m.alongX ? W : L, .1, m.c));
+    v.draw(dome(m.x, m.y, bob + .1, .1, '#bfefff'));
+  } else if (m.t === 'walker') {   // a tiny astronaut, bobbing as it walks
+    var st = Math.abs(Math.sin(T * 5 + m.ph)) * .04;
+    v.draw(box(m.x - .06, m.y - .05, st, .12, .1, .2, '#f2f2f2'));
+    v.draw(box(m.x - .09, m.y - .03, st + .06, .04, .07, .12, '#cfd6dc'));   // backpack
+    v.draw(dome(m.x, m.y, st + .2, .085, '#f5f5f5'));
+    var hv = v.p(m.x + .05, m.y + .05, st + .26), c2 = v.cx; c2.fillStyle = '#ffb74d'; c2.beginPath(); c2.ellipse(hv[0], hv[1], v.tw * .045, v.tw * .03, 0, 0, Math.PI * 2); c2.fill();   // visor
+  } else if (m.t === 'ship') {   // a shuttle, with its shadow far below
+    var sp = v.p(m.x, m.y, m.z), sh = v.p(m.x, m.y, 0), c3 = v.cx;
+    c3.fillStyle = 'rgba(0,0,0,.18)'; c3.beginPath(); c3.ellipse(sh[0], sh[1], v.tw * .3, v.tw * .12, 0, 0, Math.PI * 2); c3.fill();
+    v.draw(box(m.x - .35, m.y - .14, m.z, .7, .28, .12, '#e8eef5'));
+    v.draw(box(m.x - .5, m.y - .05, m.z + .03, .15, .1, .06, '#ff7043'));
+    v.draw(dome(m.x + .15, m.y, m.z + .12, .09, '#7fe7ff'));
+    c3.fillStyle = 'rgba(255,140,60,' + (.5 + .5 * Math.sin(T * 20)) + ')'; var fl = v.p(m.x - .55, m.y, m.z + .06); c3.beginPath(); c3.arc(fl[0], fl[1], v.tw * .05, 0, Math.PI * 2); c3.fill();
+  }
 }
 // the settlement's sign: עָבָר, הוֹוֶה … goes up when all 6 buildings are done
 function worldSign(v, w, rise){
@@ -1415,11 +1486,11 @@ function hubDraw(){
   var cv = document.getElementById('city-hub'); if (!cv) return;
   if (!HUB.v) HUB.v = new IsoView(cv);
   var built = cityBuilt(), next = nextLevel0(), W = curWorld();
-  drawCity(HUB.v, built, null, next < 6 ? next : -1, { wid: W.id, sign: built.length >= 6 ? W : null, noMoon: true });
+  drawCity(HUB.v, built, null, next < 6 ? next : -1, { wid: W.id, sign: built.length >= 6 ? W : null, noMoon: true, traffic: true });
 }
 function hubLoop(){ clearTimeout(HUB.raf); var id = HUB.loopId = (HUB.loopId || 0) + 1;
   (function f(){ if (id !== HUB.loopId) return; if (!HUB.busy) hubDraw(); var a = document.querySelector('.screen.active');
-    if (a && a.id === 'screen-title') HUB.raf = setTimeout(function(){ requestAnimationFrame(f); }, 120); })(); }
+    if (a && a.id === 'screen-title') HUB.raf = setTimeout(function(){ requestAnimationFrame(f); }, cityBuilt().length ? 40 : 120); })(); }   // faster when there's traffic to move
 function nextLevel0(){ var b = cityBuilt(); for (var i = 0; i < 6; i++) if (b.indexOf(i) < 0) return i; return 6; }
 
 
@@ -1449,7 +1520,7 @@ var BUILDERS = {
 function BLDR(){ return BUILDERS[CFG.builder] || BUILDERS.bina; }
 function renderBuilder(){   // the switch button on the opening page, and the name on every picture of the builder
   var B = BLDR(), O = B.id === 'bina' ? BUILDERS.baruch : BUILDERS.bina, b = document.getElementById('hub-builder');
-  if (b) b.innerHTML = face(BUILDERS.bina) + '<span class="hb-txt"><span class="hb-me">' + B.name + ' MOON BUILDER</span><span class="hb-swap">⇄ SWITCH TO ' + O.name + '</span></span>' + face(BUILDERS.baruch);
+  if (b) b.innerHTML = face(BUILDERS.bina) + '<span class="hb-txt"><span class="hb-me">' + B.name + ' BUILDER</span><span class="hb-swap">⇄ SWITCH TO ' + O.name + '</span></span>' + face(BUILDERS.baruch);
   function face(F){ return '<span class="hb-face' + (F === B ? ' on' : '') + '" style="background-image:url(' + F.img.wave8 + ')"></span>'; }   // their faces, cut from a standing pose
   ['hub-hero', 'p-hero', 'e-hero'].forEach(function(id){ var im = document.querySelector('#' + id + ' img'); if (im) im.alt = B.name.charAt(0) + B.name.slice(1).toLowerCase(); });
 }
