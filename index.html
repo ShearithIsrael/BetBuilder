@@ -265,6 +265,22 @@ button{font:inherit;color:inherit}
 #mus-vol{position:fixed;right:max(10px,env(safe-area-inset-right,0px));bottom:max(10px,env(safe-area-inset-bottom,0px));z-index:60;display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:18px;border:1px solid var(--line);background:rgba(13,13,46,.85);font-size:15px;line-height:1}
 #screen-title,#screen-end,#screen-lib{padding-bottom:56px}
 body.playing #mus-vol{display:none}
+/* ── opening title animation ── */
+#intro{position:fixed;inset:0;z-index:90;background:#000;transition:opacity .6s}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%}
+#intro.fade{opacity:0;pointer-events:none}
+#intro-skip{position:absolute;right:14px;bottom:14px;font-family:'Press Start 2P',monospace;font-size:9px;color:#b9b2d6;background:rgba(13,13,46,.7);border:1px solid var(--line);border-radius:14px;padding:8px 12px;cursor:pointer;z-index:2}
+#screen-title .hub-city{z-index:2}
+#screen-title .hub-town,#screen-title .hub-name,#screen-title .hub-skip span{text-shadow:0 1px 3px #000,0 0 8px #000}
+#screen-title .hub-skip button:not(.cur){background:rgba(7,7,26,.75)}
+#title-moon{position:absolute;left:0;top:0;width:100%;z-index:0;pointer-events:none}
+#screen-title > *:not(#title-moon){position:relative;z-index:1}
+#screen-title > .hub-city{z-index:2}
+#screen-title.intro .hub-town,#screen-title.intro .hub-go,#screen-title.intro .hub-name,#screen-title.intro .hub-opts,#screen-title.intro .hub-skip,#screen-title.intro .t-links{opacity:0;transform:translateY(18px)}
+#screen-title .hub-town,#screen-title .hub-go,#screen-title .hub-name,#screen-title .hub-opts,#screen-title .hub-skip,#screen-title .t-links{transition:opacity .5s,transform .5s}
+#screen-title.intro .hub-top{opacity:0}
+#screen-title.intro .hub-hero{visibility:hidden}
+#screen-title .hub-top{position:relative;z-index:1}
 /* the moon fills the whole width of the page (opening page and end screen) */
 #screen-title,#screen-end{overflow-x:hidden}
 #screen-title .hub-city,#screen-end .end-city{width:100vw;max-width:none;flex-shrink:0}
@@ -285,7 +301,9 @@ body.playing #mus-vol{display:none}
 <div id="mus-vol" title="Music volume"><button id="mus-btn" onclick="toggleMusic()">🔉</button><input id="mus-range" type="range" min="0" max="100" step="5" value="50" aria-label="Music volume" oninput="setMusicLevel(this.value/100)"></div>
 
 <!-- TITLE: your town -->
+<div id="intro"><canvas id="intro-cv"></canvas><button id="intro-skip" onclick="introEnd()">SKIP ▶</button></div>
 <div class="screen active" id="screen-title">
+  <canvas id="title-moon"></canvas>
   <div class="hub-top"><div class="t-eye">Mach Shai presents:</div><div class="t-logo hub-logo">BET BINYAN</div><div class="t-heb heb hub-heb">בֵּית בִּנְיָן</div></div>
   <div class="hub-city"><canvas id="city-hub"></canvas><div id="hub-hero" class="hub-hero bina"><img alt="Bina"></div></div>
   <div class="hub-town" id="hub-town"></div>
@@ -575,15 +593,15 @@ function renderHub(){
   var Wn = WORLDS[L.w + 1];
   if (built.length >= 6 && Wn) { var rb = document.createElement('button'); rb.className = 'fly'; rb.innerHTML = 'FLY TO <span class="heb">' + Wn.he + '</span>';
     rb.title = 'Watch the trip to the ' + Wn.en + ' settlement again'; rb.onclick = replayTravel; S.appendChild(rb); }
-  HUB.v = null; requestAnimationFrame(function(){ hubDraw(); hubLoop(); });
+  HUB.v = null; requestAnimationFrame(function(){ hubDraw(); hubLoop(); drawTitleMoon(); });
 }
 function replayTravel(){
   if (HUB.busy) return; var L = LEVELS[CFG.level - 1], W = WORLDS[L.w], Wn = WORLDS[L.w + 1]; if (!Wn) return;
-  HUB.busy = true; unlockAudio();
+  HUB.busy = true; unlockAudio(); var tm = document.getElementById('title-moon'); tm.style.transition = 'opacity .6s'; tm.style.opacity = '0';
   document.querySelectorAll('#hub-skip button, #hub-go, #world-chips button').forEach(function(b){ b.disabled = true; });
   if (!HUB.v) HUB.v = new IsoView(document.getElementById('city-hub'));
   worldTravel(W, Wn, function(){
-    setTimeout(function(){ HUB.busy = false;
+    setTimeout(function(){ HUB.busy = false; tm.style.opacity = '';
       var got = cityBuilt(Wn.id), first = (L.w + 1) * 6 + 1; for (var k = 0; k < 6; k++) if (got.indexOf(k) < 0) { first = (L.w + 1) * 6 + k + 1; break; }
       CFG.level = first; save('betbinyan-cfg', CFG); renderHub(); }, 1200);
   }, HUB.v, 'hub-hero');
@@ -1086,7 +1104,7 @@ function nearPlot(x, y, i){ var p = PLOTS[i]; return x >= p[0] - 1 && x <= p[0] 
 // draw the whole city. built = list of finished buildings; anim = { i: new building, t: seconds since start }
 function drawCity(v, built, anim, ghostNext, opt){
   opt = opt || {};
-  v.fit(0, CITY_W, 0, CITY_D, 2.2, .9); v.clear(); if (!opt.noBg) { earth(v); moonBack(v, 1.0); }
+  v.fit(0, CITY_W, 0, CITY_D, 2.2, .9); v.clear(); if (!opt.noBg) { earth(v); if (!opt.noMoon) moonBack(v, 1.0); }
   var G1 = opt.wid === 'pres' ? '#4fb2c4' : '#5fb85a', G2 = opt.wid === 'pres' ? '#46a6b8' : '#55ab50';
   var t = anim ? anim.t : 99;
   for (var x = 0; x < CITY_W; x++) for (var y = 0; y < CITY_D; y++) {
@@ -1249,7 +1267,7 @@ function hubDraw(){
   var cv = document.getElementById('city-hub'); if (!cv) return;
   if (!HUB.v) HUB.v = new IsoView(cv);
   var built = cityBuilt(), next = nextLevel0(), W = curWorld();
-  drawCity(HUB.v, built, null, next < 6 ? next : -1, { wid: W.id, sign: built.length >= 6 ? W : null });
+  drawCity(HUB.v, built, null, next < 6 ? next : -1, { wid: W.id, sign: built.length >= 6 ? W : null, noMoon: true });
 }
 function hubLoop(){ clearTimeout(HUB.raf); var id = HUB.loopId = (HUB.loopId || 0) + 1;
   (function f(){ if (id !== HUB.loopId) return; if (!HUB.busy) hubDraw(); var a = document.querySelector('.screen.active');
@@ -1302,6 +1320,7 @@ function binaStroll(id, from, to, ms, flip, then){
   BANIM[id + 'w'] = setTimeout(then, ms);
 }
 function binaHub(){
+  if (typeof INTRO !== 'undefined' && INTRO.on) return;
   clearTimeout(BANIM['hub-hero']); clearTimeout(BANIM['hub-herow']); clearTimeout(BANIM['hub-heroS']);
   var box = document.getElementById('hub-hero'); if (box) { box.style.transition = 'none'; box.style.left = ''; box.classList.remove('flip'); }
   (function run(){
@@ -1843,7 +1862,140 @@ function sfxGood(){ [523, 659, 784, 1047].forEach(function(f, i){ tone(f, i * .0
 function sfxBad(){ tone(220, 0, .18, 'sawtooth', .06); tone(165, .12, .25, 'sawtooth', .06); }
 function sfxThud(v){ tone(90, 0, .14, 'sine', (v || 1) * .22); tone(160, 0, .06, 'square', (v || 1) * .03); }
 function sfxWin(){ [523, 659, 784, 1047, 784, 1047, 1319].forEach(function(f, i){ tone(f, i * .12, .25, 'triangle', .1); }); }
+
+// ── the opening page's moon: one whole moon behind the town and the menu — lit on top, in shadow below ──
+function titleMoonShape(){
+  var T = document.getElementById('screen-title'), hub = document.getElementById('city-hub'), tr = T.getBoundingClientRect(), hr = hub.getBoundingClientRect();
+  var top = hr.top - tr.top + T.scrollTop + hr.height * .14, links = T.querySelector('.t-links'), lb = links ? links.getBoundingClientRect().bottom - tr.top + T.scrollTop : 0;
+  var bottom = Math.max(T.clientHeight - 6, lb + 24), ry = Math.max(80, (bottom - top) / 2), W = T.clientWidth;   // the moon is a circle that covers the menu; on wide screens it is bigger and runs off the bottom
+  return { shade: hr.bottom - tr.top + T.scrollTop, x: W / 2, y: top + Math.max(ry, W * .6), rx: Math.max(ry, W * .6), ry: Math.max(ry, W * .6), top: top, h: Math.max(T.clientHeight, bottom + 6), W: W,
+           vx: tr.left, vy: tr.top - T.scrollTop };
+}
+function paintMoon(c, x, y, rx, ry, dark, shadeTop){   // dark: how much of the lower half is in shadow (0..1)
+  var g = c.createRadialGradient(x, y - ry * .7, ry * .1, x, y - ry * .2, Math.max(rx, ry) * 1.05);
+  g.addColorStop(0, '#b4b4be'); g.addColorStop(.55, '#8a8a95'); g.addColorStop(1, '#4a4a56');
+  c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill();
+  c.save(); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.clip();
+  for (var k = 0; k < 40; k++) { var a = k * 2.399, rr = Math.sqrt((k + .5) / 40) * .95, px = x + Math.cos(a) * rx * rr, py = y + Math.sin(a) * ry * rr, cr = Math.min(rx, ry) * (.025 + (k % 5) * .012);
+    c.fillStyle = 'rgba(45,45,60,.3)'; c.beginPath(); c.ellipse(px, py, cr * 1.5, cr * .8, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1; c.beginPath(); c.ellipse(px, py + 1, cr * 1.5, cr * .8, 0, 0, Math.PI); c.stroke(); }
+  var s0 = shadeTop == null ? y - ry * .15 : shadeTop, sh = c.createLinearGradient(0, s0 - Math.min(ry * .12, 40), 0, Math.min(y + ry, s0 + Math.max(160, ry * .6)));   // the night side: below the town the moon falls into deep shadow
+  sh.addColorStop(0, 'rgba(6,6,24,0)'); sh.addColorStop(.3, 'rgba(6,6,24,' + (.7 * dark) + ')'); sh.addColorStop(1, 'rgba(6,6,24,' + (.9 * dark) + ')');
+  c.fillStyle = sh; c.fillRect(x - rx, y - ry, rx * 2, ry * 2);
+  c.restore();
+  c.strokeStyle = 'rgba(200,210,255,.4)'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, y, rx, ry, 0, Math.PI * 1.02, Math.PI * 1.98); c.stroke();
+}
+function drawTitleMoon(){
+  var cv = document.getElementById('title-moon'), T = document.getElementById('screen-title'); if (!cv || !T.classList.contains('active')) return;
+  var m = titleMoonShape(), dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.height = m.h + 'px'; cv.width = Math.round(m.W * dpr); cv.height = Math.round(m.h * dpr);
+  var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, m.W, m.h);
+  paintMoon(c, m.x, m.y, m.rx, m.ry, 1, m.shade);
+}
+window.addEventListener('resize', function(){ drawTitleMoon(); });
+
 renderHub();
+
+// ════════════════════ OPENING TITLE ANIMATION ════════════════════
+// warp through space → arrive at the moon → Bina flies in, lands, waves → the title rises from behind the moon → the menu settles in
+var INTRO = { on: false, t0: 0, raf: 0, stars: null, timers: [] };
+function introStart(){
+  var reduce = false; try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e) {}
+  var ov = document.getElementById('intro'), T = document.getElementById('screen-title');
+  if (reduce || !ov) { if (ov) ov.style.display = 'none'; return; }
+  INTRO.on = true; INTRO.t0 = Date.now(); T.classList.add('intro');
+  clearTimeout(BANIM['hub-hero']); clearTimeout(BANIM['hub-herow']); clearTimeout(BANIM['hub-heroS']);
+  var S = []; for (var i = 0; i < 320; i++) S.push({ a: Math.random() * Math.PI * 2, d: Math.random() * .9 + .02, s: .6 + Math.random() * 1.4, c: Math.random() < .2 ? '#9fd4ff' : Math.random() < .1 ? '#ffe680' : '#ffffff' });
+  INTRO.stars = S;
+  ov.addEventListener('pointerdown', introEnd, { once: true });
+  document.addEventListener('keydown', introEnd, { once: true });
+  introFrame();
+}
+function introMoonTarget(){   // where the moon sits on the opening page, so the flight ends exactly there
+  var cv = document.getElementById('city-hub'), r = cv.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height * 1.0, rx: r.width * .78, ry: r.height * .86 };
+}
+function introFrame(){
+  if (!INTRO.on) return;
+  var cv = document.getElementById('intro-cv'), c = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
+  var W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  var t = (Date.now() - INTRO.t0) / 1000, cx = W / 2, cy = H / 2, M = Math.hypot(W, H) / 2;
+  // warp speed: speeds up, holds, then slows as we arrive
+  var v = t < 1.2 ? .15 + t / 1.2 * 1.6 : t < 2.0 ? 1.75 : Math.max(.03, 1.75 * (1 - (t - 2.0) / .9));
+  c.fillStyle = 'rgba(0,0,8,' + (v > .5 ? .35 : .8) + ')'; c.fillRect(0, 0, W, H);
+  INTRO.stars.forEach(function(st){
+    var d0 = st.d; st.d *= 1 + .035 * v * st.s; if (st.d > 1.05) { st.d = .02 + Math.random() * .08; st.a = Math.random() * Math.PI * 2; d0 = st.d; }
+    var r0 = d0 * d0 * M * 1.2, r1 = st.d * st.d * M * 1.2 + (v > .3 ? v * 6 * st.d : .8);
+    c.strokeStyle = st.c; c.globalAlpha = Math.min(1, .25 + st.d * 1.2); c.lineWidth = Math.max(.6, st.d * 2.2);
+    c.beginPath(); c.moveTo(cx + Math.cos(st.a) * r0, cy + Math.sin(st.a) * r0); c.lineTo(cx + Math.cos(st.a) * r1, cy + Math.sin(st.a) * r1); c.stroke();
+  });
+  c.globalAlpha = 1;
+  // the moon: a round dot ahead of us that grows into the opening page's whole moon
+  if (t > 1.8) {
+    var k = sm((t - 1.8) / 1.5), e = k * k, m = titleMoonShape(), tx = m.vx + m.x, ty = m.vy + m.y, r0 = 4, round = Math.min(m.rx, m.ry);
+    var rr = r0 + (round - r0) * e, mx = cx + (tx - cx) * e, my = cy + (ty - cy) * e;
+    var rx = rr + (m.rx - round) * Math.max(0, (e - .6) / .4), ry = rr + (m.ry - round) * Math.max(0, (e - .6) / .4);   // round while it approaches, then settles into place
+    paintMoon(c, mx, my, rx, ry, 1, my - ry + (m.shade - m.top) * (ry / m.ry));
+  }
+  if (t > 3.3) { introReveal(); return; }
+  INTRO.raf = requestAnimationFrame(introFrame);
+}
+function introReveal(){   // the black overlay fades and the real opening page is underneath
+  if (INTRO.revealed) return; INTRO.revealed = true;
+  var ov = document.getElementById('intro'); ov.classList.add('fade');
+  INTRO.timers.push(setTimeout(function(){ ov.style.display = 'none'; }, 700));
+  INTRO.timers.push(setTimeout(introBina, 300));
+}
+function introBina(){   // Bina flies in from the top left, lands where she stands, and waves
+  var box = document.getElementById('hub-hero'), img = box.querySelector('img'), T = document.getElementById('screen-title');
+  box.style.transition = 'none'; box.style.left = ''; box.classList.remove('flip');
+  var r = box.getBoundingClientRect(), sx = -(r.right + 60), sy = -(r.top + r.height * .6), t0 = Date.now(), DUR = 1500;
+  T.classList.remove('intro-hero'); box.style.visibility = 'visible';
+  function show(name){ img.src = FLY[name]; img.dataset.f = 'fly:' + name; img.style.height = (100 * FLY_H[name]).toFixed(1) + '%'; img.style.transform = 'translateX(-' + (FLY_X[name] * 100).toFixed(1) + '%)'; img.style.bottom = '0'; box.classList.remove('bob'); }
+  (function step(){
+    var t = Date.now() - t0;
+    if (t < DUR) { var q = sm(t / DUR), arc = Math.sin(q * Math.PI) * 40;
+      box.style.transform = 'translate(' + (sx * (1 - q)).toFixed(1) + 'px,' + (sy * (1 - q) - arc * (1 - q)).toFixed(1) + 'px)';
+      show(Math.floor(t / 180) % 2 ? 'fly5' : 'fly4'); requestAnimationFrame(step); return; }
+    box.style.transform = '';
+    var land = ['fly6', 'fly7', 'fly8'], i = 0;
+    (function l(){ if (i < land.length) { show(land[i++]); INTRO.timers.push(setTimeout(l, 160)); return; }
+      img.dataset.f = ''; binaPlay('hub-hero', WAVE.concat(WAVE), 'idle'); })();
+    introTitle();
+  })();
+}
+function introTitle(){   // the title rises up from behind the moon
+  var T = document.getElementById('screen-title'), top = T.querySelector('.hub-top'), cv = document.getElementById('city-hub');
+  var hr = top.getBoundingClientRect(), cr = cv.getBoundingClientRect();
+  var horizon = cr.top + cr.height * .14, drop = Math.max(30, horizon - hr.top), t0 = Date.now(), DUR = 1300;
+  top.style.opacity = '1';
+  (function f(){
+    var q = sm((Date.now() - t0) / DUR), y = drop * (1 - q);
+    top.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
+    top.style.clipPath = 'inset(0 -40px ' + Math.max(0, hr.height + y - (horizon - hr.top)).toFixed(1) + 'px -40px)';   // hidden below the moon's edge
+    if (q < 1) { requestAnimationFrame(f); return; }
+    top.style.transform = ''; top.style.clipPath = '';
+    introMenu();
+  })();
+}
+function introMenu(){   // the rest of the menu settles into place, one piece after another
+  var T = document.getElementById('screen-title');
+  ['.hub-town', '.hub-go', '.hub-name', '.hub-opts', '.hub-skip', '.t-links'].forEach(function(sel, i){
+    var el = T.querySelector(sel); if (el) el.style.transitionDelay = (i * .12) + 's'; });
+  T.classList.remove('intro');
+  INTRO.timers.push(setTimeout(function(){ T.querySelectorAll('.hub-town,.hub-go,.hub-name,.hub-opts,.hub-skip,.t-links').forEach(function(el){ el.style.transitionDelay = ''; }); }, 1400));
+  INTRO.timers.push(setTimeout(function(){ INTRO.on = false; binaHub(); }, 2600));
+}
+function introEnd(){   // skip: jump straight to the finished menu
+  if (!INTRO.on) return;
+  INTRO.on = false; cancelAnimationFrame(INTRO.raf); INTRO.timers.forEach(clearTimeout); INTRO.revealed = true;
+  var ov = document.getElementById('intro'); ov.classList.add('fade'); setTimeout(function(){ ov.style.display = 'none'; }, 600);
+  var T = document.getElementById('screen-title'), top = T.querySelector('.hub-top'), box = document.getElementById('hub-hero');
+  top.style.opacity = ''; top.style.transform = ''; top.style.clipPath = ''; box.style.transform = ''; box.style.visibility = '';
+  T.classList.remove('intro'); binaHub();
+}
+introStart();
 </script>
 </body>
 </html>
