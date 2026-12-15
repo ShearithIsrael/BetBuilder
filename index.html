@@ -220,6 +220,13 @@ button{font:inherit;color:inherit}
 #screen-play.chartmode .card{gap:6px;padding:10px 10px}
 #screen-play .scene{display:block;max-width:none;width:100%;padding:0;height:clamp(190px,38vh,380px);overflow:hidden;border-bottom:1px solid #1a1a40}
 #screen-play .scene::after{display:none}
+/* one moon behind the whole play screen: the building on its lit top, the questions over its dark lower half */
+#play-moon{position:absolute;left:0;top:0;width:100%;z-index:0;pointer-events:none}
+#screen-play > *:not(#play-moon){position:relative;z-index:1}
+#screen-play .scene{border-bottom:none;overflow:visible}
+#screen-play .card{background:rgba(13,13,46,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-color:rgba(74,74,128,.7)}
+#screen-play .ans{background:rgba(20,20,58,.72)}
+#screen-play .hud{background:rgba(7,7,26,.7)}
 #screen-play #site{position:absolute;inset:0;width:100%;height:100%}
 #screen-play .scene .hero{position:absolute;left:max(2%,8px);bottom:4%;height:86%;width:min(26%,160px);z-index:2}
 #screen-play.chartmode .scene{height:clamp(130px,24vh,240px)}
@@ -269,6 +276,9 @@ body.playing #mus-vol{display:none}
 #intro{position:fixed;inset:0;z-index:90;background:#000;transition:opacity .6s}
 #intro canvas{position:absolute;inset:0;width:100%;height:100%}
 #intro.fade{opacity:0;pointer-events:none}
+#intro-go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;font-family:'Press Start 2P',monospace;font-size:clamp(11px,3vw,16px);color:#07071a;background:linear-gradient(180deg,#ffe680,#f5c842);border:none;border-radius:12px;padding:18px 26px;cursor:pointer;box-shadow:0 0 30px rgba(245,200,66,.5);animation:pulse 1.6s infinite;z-index:2}
+#intro-go .heb{font-family:'Noto Serif Hebrew',serif;font-size:2em;font-weight:900}
+#intro-go.gone{display:none}
 #intro-skip{position:absolute;right:14px;bottom:14px;font-family:'Press Start 2P',monospace;font-size:9px;color:#b9b2d6;background:rgba(13,13,46,.7);border:1px solid var(--line);border-radius:14px;padding:8px 12px;cursor:pointer;z-index:2}
 #screen-title .hub-city{z-index:2}
 #screen-title .hub-town,#screen-title .hub-name,#screen-title .hub-skip span{text-shadow:0 1px 3px #000,0 0 8px #000}
@@ -301,7 +311,7 @@ body.playing #mus-vol{display:none}
 <div id="mus-vol" title="Music volume"><button id="mus-btn" onclick="toggleMusic()">🔉</button><input id="mus-range" type="range" min="0" max="100" step="5" value="50" aria-label="Music volume" oninput="setMusicLevel(this.value/100)"></div>
 
 <!-- TITLE: your town -->
-<div id="intro"><canvas id="intro-cv"></canvas><button id="intro-skip" onclick="introEnd()">SKIP ▶</button></div>
+<div id="intro"><canvas id="intro-cv"></canvas><button id="intro-go" onclick="introGo()"><span class="heb">בֵּית בִּנְיָן</span>▶ TAP TO START</button><button id="intro-skip" onclick="introEnd()">SKIP ▶</button></div>
 <div class="screen active" id="screen-title">
   <canvas id="title-moon"></canvas>
   <div class="hub-top"><div class="t-eye">Mach Shai presents:</div><div class="t-logo hub-logo">BET BINYAN</div><div class="t-heb heb hub-heb">בֵּית בִּנְיָן</div></div>
@@ -337,6 +347,7 @@ body.playing #mus-vol{display:none}
 
 <!-- PLAY -->
 <div class="screen" id="screen-play">
+  <canvas id="play-moon"></canvas>
   <div class="hud">
     <button onclick="quitRound()" title="Menu">✖</button>
     <div class="lv" id="hud-lv">LV 1</div>
@@ -627,7 +638,7 @@ function showQ(){
   var lv = ACT(), L = ACTS[lv - 1], body = document.getElementById('q-body'), A = document.getElementById('answers');
   document.getElementById('screen-play').classList.toggle('chartmode', lv === 7 || lv === 8);
   document.getElementById('screen-play').classList.toggle('simple', lv === 1 || lv === 4);
-  clearTimeout(BANIM['p-hero']); binaPlay('p-hero', WALK, (lv === 7 || lv === 8) ? 'plan' : 'idle');
+  if (R.i === 0) { clearTimeout(BANIM['p-hero']); binaPlay('p-hero', WALK, (lv === 7 || lv === 8) ? 'plan' : 'idle'); }
   document.getElementById('q-ask').innerHTML = askHTML(L.ask);
   A.innerHTML = ''; A.className = 'answers';
   var tn = tenseOf(q.t);
@@ -681,6 +692,7 @@ function showQ(){
     }
   }
   if (isMicAct()) micUI();
+  requestAnimationFrame(function(){ drawPlayMoon(); });
   setTimeout(readQ, 350);
 }
 function letterTiles(w){   // split a word into its letters, each with its own nikud marks
@@ -1028,7 +1040,7 @@ function siteInit(){
 }
 function siteDraw(){
   var v = SITE.v; if (!v) return;
-  v.fit(-.2, 3.2, -.2, 3.2, 2.3, .98); v.clear(); siteBack(v);
+  v.fit(-.2, 3.2, -.2, 3.2, 2.3, .98); v.clear();
   if (v.W > v.H * 1.3) v.ox += Math.min(v.W * .1, v.W / 2 - v.H * .55);   // leave room for Bina on the left
   if (SITE.shake > 0) { v.ox += Math.sin(Date.now() / 18) * SITE.shake * 6; }
   for (var x = 0; x < 3; x++) for (var y = 0; y < 3; y++) { v.draw(tile(x, y, moonC(x + 7, y + 3))); crater(v, x + 7, y + 3, 0); }
@@ -1042,14 +1054,29 @@ function siteBack(v){
   var sky = c.createLinearGradient(0, 0, 0, hz + 20); sky.addColorStop(0, '#05051a'); sky.addColorStop(1, '#14143a');
   c.fillStyle = sky; c.fillRect(0, 0, W, H);
   STARS.forEach(function(st){ if (st[1] * H < hz) { c.fillStyle = 'rgba(255,255,255,' + (.3 + st[3] * .6) + ')'; c.fillRect(st[0] * W, st[1] * H, st[2], st[2]); } });
-  var R = W * 3, cy = hz + R;
-  var g = c.createLinearGradient(0, hz, 0, H); g.addColorStop(0, '#a9a9b4'); g.addColorStop(.45, '#8c8c97'); g.addColorStop(1, '#6a6a76');
-  c.fillStyle = g; c.beginPath(); c.arc(W / 2, cy, R, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = 'rgba(200,210,255,.45)'; c.lineWidth = 2; c.beginPath(); c.arc(W / 2, cy, R, Math.PI * 1.3, Math.PI * 1.7); c.stroke();
-  for (var k = 0; k < 18; k++) { var px = ((k * 0.618) % 1) * W, py = hz + 10 + ((k * 0.377) % 1) * (H - hz - 10), cr = H * (.02 + (k % 4) * .012) * (.5 + (py - hz) / H);
-    c.fillStyle = 'rgba(50,50,64,.28)'; c.beginPath(); c.ellipse(px, py, cr * 1.8, cr * .7, 0, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 1; c.beginPath(); c.ellipse(px, py + 1, cr * 1.8, cr * .7, 0, 0, Math.PI); c.stroke(); }
+  var R = Math.max(W * .62, H * 1.1);
+  paintMoon(c, W / 2, hz + R, R, R, .85, H * .9);
 }
+// the play screen's backdrop: drawn once per level (and on resize), not for every question
+var PLAYMOON_KEY = '';
+function drawPlayMoon(force){
+  var cv = document.getElementById('play-moon'), P = document.getElementById('screen-play'), sc = document.getElementById('scene'); if (!cv || !sc) return;
+  var pr = P.getBoundingClientRect(), r = sc.getBoundingClientRect(), W = P.clientWidth;
+  var sTop = r.top - pr.top + P.scrollTop, sH = r.height, hz = sTop + sH * .2, bottom = Math.max(P.clientHeight, P.scrollHeight) - 4;
+  var key = [W, P.clientHeight, Math.round(sTop), Math.round(sH), Math.round(bottom)].join(','); if (!force && key === PLAYMOON_KEY) return; PLAYMOON_KEY = key;
+  var R = Math.max(W * .62, (bottom - hz) / 2, sH), H = Math.max(P.clientHeight, bottom + 4), dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = '#06061a'; c.fillRect(0, 0, W, H);
+  STARS.forEach(function(st){ c.fillStyle = 'rgba(255,255,255,' + (.3 + st[3] * .6) + ')'; c.fillRect(st[0] * W, st[1] * H, st[2], st[2]); });
+  paintMoon(c, W / 2, hz + R, R, R, 1, sTop + sH * .96);
+  // Bina stands ON the moon: if the round edge drops away under her, move her in until her feet are on the ground
+  var hero = document.getElementById('p-hero'); if (hero) { hero.style.left = '';
+    var hb = hero.getBoundingClientRect(), feet = hb.bottom - pr.top + P.scrollTop - hb.height * .02, depth = feet - hz - sH * .05;
+    if (depth > 0 && depth < R) { var dx = Math.sqrt(R * R - (R - depth) * (R - depth)), want = W / 2 - dx * .92 - hb.width / 2, now = hb.left - pr.left;
+      if (want > now) hero.style.left = (want - (r.left - pr.left)).toFixed(0) + 'px'; } }
+}
+window.addEventListener('resize', function(){ drawPlayMoon(); });
 function siteLoop(){
   cancelAnimationFrame(SITE.raf);
   (function frame(){
@@ -1080,19 +1107,9 @@ function moonC(x, y){ var h = (x * 73856093 ^ y * 19349663) >>> 0; return h % 3 
 function crater(v, x, y, z){ var h = ((x * 2654435761) ^ (y * 40503)) >>> 0; if (h % 5) return; var c = v.cx, cp = v.p(x + .5, y + .5, z), r = v.tw * (.12 + (h % 7) * .02);
   c.fillStyle = 'rgba(40,40,52,.35)'; c.beginPath(); c.ellipse(cp[0], cp[1], r, r * .5, 0, 0, Math.PI * 2); c.fill();
   c.strokeStyle = 'rgba(255,255,255,.18)'; c.lineWidth = 1; c.beginPath(); c.ellipse(cp[0], cp[1] + 1, r, r * .5, 0, 0, Math.PI); c.stroke(); }
-function moonBack(v, cyF){
-  var c = v.cx, W = v.W, H = v.H, cx = W / 2, cy = H * (cyF || 1.02), rx = W * .78, ry = H * .86;
-  var g = c.createRadialGradient(cx, cy - ry * .55, ry * .1, cx, cy, Math.max(rx, ry));
-  g.addColorStop(0, '#a3a3ad'); g.addColorStop(.6, '#7b7b86'); g.addColorStop(1, '#3d3d48');
-  c.fillStyle = g; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = 'rgba(200,210,255,.35)'; c.lineWidth = 2; c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, Math.PI * 1.02, Math.PI * 1.98); c.stroke();
-  for (var k = 0; k < 26; k++) {   // craters on the moon's surface (always the same ones)
-    var a = (k * 137.5) * Math.PI / 180, rr = .25 + ((k * 7919) % 70) / 100, px = cx + Math.cos(a) * rx * rr, py = cy + Math.sin(a) * ry * rr * .9;
-    if (((px - cx) / rx) * ((px - cx) / rx) + ((py - cy) / ry) * ((py - cy) / ry) > .9 || py > H) continue;
-    var cr = Math.min(W, H) * (.012 + (k % 5) * .007);
-    c.fillStyle = 'rgba(40,40,55,.3)'; c.beginPath(); c.ellipse(px, py, cr, cr * .45, 0, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.15)'; c.lineWidth = 1; c.beginPath(); c.ellipse(px, py + 1, cr, cr * .45, 0, 0, Math.PI); c.stroke();
-  }
+function moonBack(v, cyF){   // a round moon: its top edge behind the town, the lower part in shadow
+  var W = v.W, H = v.H, top = H * (cyF || 1.02) - H * .86, R = Math.max(W * .62, H * 1.2);
+  paintMoon(v.cx, W / 2, top + R, R, R, .85, H * .92);
 }
 function earth(v){ var c = v.cx, r = Math.min(v.W, v.H) * .085, x = v.W - r * 1.6, y = r * 1.5, g = c.createRadialGradient(x - r * .4, y - r * .4, r * .2, x, y, r);
   g.addColorStop(0, '#7fc8ff'); g.addColorStop(1, '#1f5fae'); c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
@@ -1158,16 +1175,7 @@ function worldSign(v, w, rise){
 // ── finishing a world: the sign goes up, we zoom out over the whole moon, and fly to a new spot for the next tense ──
 var STARS = (function(){ var a = [], s = 7; function r(){ s = (s * 16807) % 2147483647; return s / 2147483647; } for (var i = 0; i < 90; i++) a.push([r(), r(), r() * 1.4 + .4, r()]); return a; })();
 function sm(t){ t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
-function moonGlobe(c, x, y, R){
-  var g = c.createRadialGradient(x - R * .35, y - R * .4, R * .1, x, y, R);
-  g.addColorStop(0, '#c2c2cc'); g.addColorStop(.65, '#8a8a96'); g.addColorStop(1, '#45454f');
-  c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
-  c.save(); c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.clip();
-  for (var k = 0; k < 22; k++) { var a = k * 2.399, rr = Math.sqrt((k + .5) / 22) * .92, px = x + Math.cos(a) * R * rr, py = y + Math.sin(a) * R * rr, cr = R * (.03 + (k % 4) * .018);
-    c.fillStyle = 'rgba(50,50,64,.32)'; c.beginPath(); c.ellipse(px, py, cr, cr * (1 - rr * .5), a, 0, Math.PI * 2); c.fill(); }
-  c.restore();
-  c.strokeStyle = 'rgba(200,210,255,.35)'; c.lineWidth = 2; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.stroke();
-}
+function moonGlobe(c, x, y, R){ paintMoon(c, x, y, R, R, .9, y + R * .15); }
 function snapCity(v, built, wid, sign){
   var cv = document.createElement('canvas'); cv.width = v.cv.width; cv.height = v.cv.height;
   var v2 = new IsoView(cv), W = v.W, H = v.H;
@@ -1844,7 +1852,7 @@ function musVol(){ MUS.volume = Math.max(0, Math.min(1, 0.4 * MUSIC_LVL * (DUCKE
 function duck(on){ DUCKED = on; musVol(); }
 function setMusicLevel(v){ MUSIC_LVL = v; save('betbinyan-musvol', v); musVol(); var ic = !MUS_ON || v === 0 ? '🔇' : v < .4 ? '🔈' : '🔉'; document.getElementById('mus-btn').textContent = ic; var hm = document.getElementById('hud-mus'); if (hm) hm.textContent = ic;
   ['mus-range', 'hud-range'].forEach(function(id){ var r = document.getElementById(id); if (r && +r.value !== Math.round(v * 100)) r.value = Math.round(v * 100); }); }
-function startMusic(){ if (!MUS_ON) return; MUS_STARTED = true; musVol(); var p = MUS.play(); if (p && p.catch) p.catch(function(){}); }
+function startMusic(){ if (!MUS_ON) return; if (typeof INTRO !== 'undefined' && INTRO.on && !INTRO.music) return; MUS_STARTED = true; musVol(); var p = MUS.play(); if (p && p.catch) p.catch(function(){}); }
 function musicFor(id){
   var want = (id === 'screen-play' || id === 'screen-end') ? [MUS_L1, MUS_LEVEL, MUS_L3][(LEVELS[CFG.level - 1].k - 1) % 3] : MUS_MENU;   // levels take turns: Space Farm Swing, the level song, Planetary Homestead
   if (want === MUS) return;
@@ -1907,9 +1915,16 @@ function introStart(){
   clearTimeout(BANIM['hub-hero']); clearTimeout(BANIM['hub-herow']); clearTimeout(BANIM['hub-heroS']);
   var S = []; for (var i = 0; i < 320; i++) S.push({ a: Math.random() * Math.PI * 2, d: Math.random() * .9 + .02, s: .6 + Math.random() * 1.4, c: Math.random() < .2 ? '#9fd4ff' : Math.random() < .1 ? '#ffe680' : '#ffffff' });
   INTRO.stars = S;
-  ov.addEventListener('pointerdown', introEnd, { once: true });
-  document.addEventListener('keydown', introEnd, { once: true });
+  INTRO.gate = true;   // browsers only allow sound after a tap, so the show starts with one
+  document.addEventListener('keydown', function k(e){ if (!INTRO.on) { document.removeEventListener('keydown', k); return; }
+    if (INTRO.gate && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); introGo(); } else if (!INTRO.gate && e.key === 'Escape') introEnd(); });
   introFrame();
+}
+function introGo(){
+  if (!INTRO.gate) return; INTRO.gate = false; INTRO.t0 = Date.now();
+  document.getElementById('intro-go').classList.add('gone');
+  unlockAudio(); sfxWarp();
+  INTRO.timers.push(setTimeout(sfxArrive, 1900));
 }
 function introMoonTarget(){   // where the moon sits on the opening page, so the flight ends exactly there
   var cv = document.getElementById('city-hub'), r = cv.getBoundingClientRect();
@@ -1920,9 +1935,9 @@ function introFrame(){
   var cv = document.getElementById('intro-cv'), c = cv.getContext('2d'), dpr = Math.min(2, window.devicePixelRatio || 1);
   var W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  var t = (Date.now() - INTRO.t0) / 1000, cx = W / 2, cy = H / 2, M = Math.hypot(W, H) / 2;
+  var t = INTRO.gate ? 0 : (Date.now() - INTRO.t0) / 1000, cx = W / 2, cy = H / 2, M = Math.hypot(W, H) / 2;
   // warp speed: speeds up, holds, then slows as we arrive
-  var v = t < 1.2 ? .15 + t / 1.2 * 1.6 : t < 2.0 ? 1.75 : Math.max(.03, 1.75 * (1 - (t - 2.0) / .9));
+  var v = INTRO.gate ? .05 : t < 1.2 ? .15 + t / 1.2 * 1.6 : t < 2.0 ? 1.75 : Math.max(.03, 1.75 * (1 - (t - 2.0) / .9));
   c.fillStyle = 'rgba(0,0,8,' + (v > .5 ? .35 : .8) + ')'; c.fillRect(0, 0, W, H);
   INTRO.stars.forEach(function(st){
     var d0 = st.d; st.d *= 1 + .035 * v * st.s; if (st.d > 1.05) { st.d = .02 + Math.random() * .08; st.a = Math.random() * Math.PI * 2; d0 = st.d; }
@@ -1932,7 +1947,7 @@ function introFrame(){
   });
   c.globalAlpha = 1;
   // the moon: a round dot ahead of us that grows into the opening page's whole moon
-  if (t > 1.8) {
+  if (t > 1.8 && !INTRO.gate) {
     var k = sm((t - 1.8) / 1.5), e = k * k, m = titleMoonShape(), tx = m.vx + m.x, ty = m.vy + m.y, r0 = 4, round = Math.min(m.rx, m.ry);
     var rr = r0 + (round - r0) * e, mx = cx + (tx - cx) * e, my = cy + (ty - cy) * e;
     var rx = rr + (m.rx - round) * Math.max(0, (e - .6) / .4), ry = rr + (m.ry - round) * Math.max(0, (e - .6) / .4);   // round while it approaches, then settles into place
@@ -1959,7 +1974,7 @@ function introBina(){   // Bina flies in from the top left, lands where she stan
       box.style.transform = 'translate(' + (sx * (1 - q)).toFixed(1) + 'px,' + (sy * (1 - q) - arc * (1 - q)).toFixed(1) + 'px)';
       show(Math.floor(t / 180) % 2 ? 'fly5' : 'fly4'); requestAnimationFrame(step); return; }
     box.style.transform = '';
-    var land = ['fly6', 'fly7', 'fly8'], i = 0;
+    var land = ['fly6', 'fly7', 'fly8'], i = 0; INTRO.timers.push(setTimeout(sfxLand, 260));
     (function l(){ if (i < land.length) { show(land[i++]); INTRO.timers.push(setTimeout(l, 160)); return; }
       img.dataset.f = ''; binaPlay('hub-hero', WAVE.concat(WAVE), 'idle'); })();
     introTitle();
@@ -1969,7 +1984,7 @@ function introTitle(){   // the title rises up from behind the moon
   var T = document.getElementById('screen-title'), top = T.querySelector('.hub-top'), cv = document.getElementById('city-hub');
   var hr = top.getBoundingClientRect(), cr = cv.getBoundingClientRect();
   var horizon = cr.top + cr.height * .14, drop = Math.max(30, horizon - hr.top), t0 = Date.now(), DUR = 1300;
-  top.style.opacity = '1';
+  top.style.opacity = '1'; sfxTitle();
   (function f(){
     var q = sm((Date.now() - t0) / DUR), y = drop * (1 - q);
     top.style.transform = 'translateY(' + y.toFixed(1) + 'px)';
@@ -1984,6 +1999,8 @@ function introMenu(){   // the rest of the menu settles into place, one piece af
   ['.hub-town', '.hub-go', '.hub-name', '.hub-opts', '.hub-skip', '.t-links'].forEach(function(sel, i){
     var el = T.querySelector(sel); if (el) el.style.transitionDelay = (i * .12) + 's'; });
   T.classList.remove('intro');
+  for (var bi = 0; bi < 6; bi++) INTRO.timers.push(setTimeout(sfxBlip, bi * 120 + 80));
+  INTRO.timers.push(setTimeout(function(){ INTRO.music = true; startMusic(); }, 1300));   // then the theme song
   INTRO.timers.push(setTimeout(function(){ T.querySelectorAll('.hub-town,.hub-go,.hub-name,.hub-opts,.hub-skip,.t-links').forEach(function(el){ el.style.transitionDelay = ''; }); }, 1400));
   INTRO.timers.push(setTimeout(function(){ INTRO.on = false; binaHub(); }, 2600));
 }
@@ -1993,8 +2010,40 @@ function introEnd(){   // skip: jump straight to the finished menu
   var ov = document.getElementById('intro'); ov.classList.add('fade'); setTimeout(function(){ ov.style.display = 'none'; }, 600);
   var T = document.getElementById('screen-title'), top = T.querySelector('.hub-top'), box = document.getElementById('hub-hero');
   top.style.opacity = ''; top.style.transform = ''; top.style.clipPath = ''; box.style.transform = ''; box.style.visibility = '';
-  T.classList.remove('intro'); binaHub();
+  T.classList.remove('intro'); binaHub(); INTRO.music = true; unlockAudio(); startMusic();
 }
+// ── the intro's sound effects (made with the Web Audio API, nothing to download) ──
+var NOISE = null;
+function noiseSrc(sec){ var c = AC(); if (!NOISE) { NOISE = c.createBuffer(1, c.sampleRate * 3, c.sampleRate); var d = NOISE.getChannelData(0); for (var i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  var s = c.createBufferSource(); s.buffer = NOISE; s.loop = true; return s; }
+function sfxWarp(){   // engines roar up, a rushing whoosh through the stars
+  try { var c = AC(), t = c.currentTime, n = noiseSrc(), bp = c.createBiquadFilter(), g = c.createGain();
+    bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(250, t); bp.frequency.exponentialRampToValueAtTime(2800, t + 1.6); bp.frequency.exponentialRampToValueAtTime(350, t + 2.9);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + 1.1); g.gain.setValueAtTime(.22, t + 1.8); g.gain.exponentialRampToValueAtTime(.0001, t + 3.0);
+    n.connect(bp); bp.connect(g); g.connect(c.destination); n.start(t); n.stop(t + 3.1);
+    var o = c.createOscillator(), lp = c.createBiquadFilter(), g2 = c.createGain(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(48, t); o.frequency.exponentialRampToValueAtTime(190, t + 1.8); o.frequency.exponentialRampToValueAtTime(70, t + 2.8);
+    lp.type = 'lowpass'; lp.frequency.value = 600; g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(.06, t + 1.2); g2.gain.exponentialRampToValueAtTime(.0001, t + 2.9);
+    o.connect(lp); lp.connect(g2); g2.connect(c.destination); o.start(t); o.stop(t + 3); } catch(e) {}
+}
+function sfxArrive(){   // slowing down as the moon swings into view
+  try { var c = AC(), t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(180, t + 1.1);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.09, t + .15); g.gain.exponentialRampToValueAtTime(.0001, t + 1.2);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 1.25); } catch(e) {}
+}
+function sfxLand(){   // boots touch down with a puff of moon dust
+  sfxThud(1.1);
+  try { var c = AC(), t = c.currentTime, n = noiseSrc(), lp = c.createBiquadFilter(), g = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900;
+    g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .35); n.connect(lp); lp.connect(g); g.connect(c.destination); n.start(t); n.stop(t + .4); } catch(e) {}
+}
+function sfxTitle(){   // a bright, rising shimmer as the title comes up over the moon
+  [523, 659, 784, 1047, 1319, 1568].forEach(function(f, i){ tone(f, i * .1, .5, 'triangle', .07); tone(f * 2, i * .1 + .03, .25, 'sine', .02); });
+  try { var c = AC(), t = c.currentTime; [262, 392, 523].forEach(function(f){ var o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.045, t + .6); g.gain.exponentialRampToValueAtTime(.0001, t + 1.9);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 2); }); } catch(e) {}
+}
+function sfxBlip(){ tone(1200 + Math.random() * 300, 0, .06, 'square', .025); }   // each menu piece clicks into place
 introStart();
 </script>
 </body>
