@@ -240,6 +240,17 @@ button{font:inherit;color:inherit}
 .chart-sent{font-size:clamp(19px,5vw,28px)!important}
 #screen-play.chartmode .scene{height:clamp(84px,15vh,150px)}
 #screen-play.chartmode .card{gap:6px;padding:10px 10px}
+/* --cz is set by fitChart(): how much bigger the chart can be and still fit */
+#screen-play .play-bottom{--cz:1}
+#screen-play.chartmode .card{width:min(calc(640px * var(--cz)),calc(100% - 16px));max-width:none}
+#screen-play.chartmode .answers{width:min(calc(640px * var(--cz)),calc(100% - 16px))}
+#screen-play.chartmode .chart{max-width:calc(520px * var(--cz));gap:calc(4px * var(--cz))}
+#screen-play.chartmode .cell{padding:calc(2px * var(--cz)) calc(8px * var(--cz))}
+#screen-play.chartmode .cell .fm{font-size:calc(clamp(16px,4vw,21px) * var(--cz))}
+#screen-play.chartmode .cell .pr{font-size:calc(clamp(12px,3.3vw,15px) * var(--cz))}
+#screen-play.chartmode .cell .pr small{font-size:calc(clamp(13px,3.4vw,16px) * var(--cz))}
+#screen-play.chartmode .chart-h .heb{font-size:calc(clamp(14px,3.8vw,18px) * var(--cz))}
+#screen-play.chartmode .chart-sent{font-size:calc(clamp(17px,4.3vw,22px) * var(--cz))!important}
 #screen-play .scene{display:block;max-width:none;width:100%;padding:0;height:clamp(150px,30vh,320px);overflow:hidden;border-bottom:1px solid #1a1a40}
 #screen-play .scene::after{display:none}
 /* one moon behind the whole play screen: the building on its lit top, the questions over its dark lower half */
@@ -495,6 +506,23 @@ function ACT(){ return LEVELS[CFG.level - 1].act; }
 // the chart: singular on the right, plural on the left (it's Hebrew)
 var CHART_ROWS = [['ani','anachnu'],['ata','atem'],['at','aten'],['hu','hem'],['hi','hen']];
 var CHART_ORDER = ['ani','ata','at','hu','hi','anachnu','atem','aten','hem','hen'];
+// levels 2 and 3: grow the chart to fill the free space under the moon, measured once per question
+// with the answers already in place, so nothing jumps when they're tapped (the moon picture is a fixed size anyway)
+function fitChart(){
+  var S = document.getElementById('screen-play'), pb = S.querySelector('.play-bottom');
+  if (!pb) return;
+  pb.style.setProperty('--cz', 1);
+  if (!S.classList.contains('chartmode') || !S.classList.contains('active')) return;
+  var ch = pb.querySelector('.chart'); if (!ch) return;
+  var room = pb.clientHeight - 30;   // keep space for the feedback line that appears after an answer
+  function used(){ var top = pb.getBoundingClientRect().top, b = 0; [].forEach.call(pb.children, function(c){ if (c.offsetParent) b = Math.max(b, c.getBoundingClientRect().bottom - top); }); return b + 10; }
+  function fits(){ return used() <= room && [].every.call(ch.children, function(c){ return c.scrollWidth <= c.clientWidth + 1 && c.offsetWidth * 2 <= ch.clientWidth + 1; }); /* layout sizes, so the glowing cell's little zoom doesn't count */ }
+  if (!fits()) return;
+  var lo = 1, hi = 2.2;
+  for (var i = 0; i < 9; i++) { var mid = (lo + hi) / 2; pb.style.setProperty('--cz', mid); if (fits()) lo = mid; else hi = mid; }
+  pb.style.setProperty('--cz', lo.toFixed(3));
+}
+window.addEventListener('resize', function(){ clearTimeout(fitChart._t); fitChart._t = setTimeout(fitChart, 150); });
 function chartHTML(v, tense, lit, mode){
   var h = '<div class="chart-h"><span class="heb">' + tenseOf(tense).he + '</span> ' + tenseOf(tense).label + ' · <span class="heb">' + v.root.join('־') + '</span> ' + v.e + ' ' + v.en + '</div><div class="chart">';
   CHART_ROWS.forEach(function(r){ r.forEach(function(p){
@@ -770,6 +798,7 @@ function showQ(){
   }
   if (isMicAct()) micUI();
   requestAnimationFrame(function(){ drawPlayMoon(); });
+  fitChart();
   var intro = R.i === 0 && !R.said && LEVEL_SAY[lv - 1];   // the first question of a level: Hila says what to do, then the question as usual
   if (intro && recordingFor(intro)) { R.said = true; var q0 = q; setTimeout(function(){ if (R.q === q0) speak([{ he: intro }], function(){ if (R.q === q0) readQ(); }); }, 450); }
   else setTimeout(readQ, 350);
