@@ -1960,6 +1960,12 @@ function verbMatches(q, guesses){
   for (var i = 0; i < cands.length; i++) {
     var n = cands[i];
     if (n === own) return true;
+    // אַתֶּן (past): people often say it, and the recognizer often writes it, with the -TEM ending (כְּתַבְתֶּם for כְּתַבְתֶּן) — accept that
+    if (/תנ$/.test(own) && /תמ$/.test(n)) {
+      var nt = n.slice(0, -1) + 'נ';
+      if (nt === own || (endsRight(nt, target) && spellOK(target.spellings, nt))) return true;
+      if (/^[וה]/.test(nt) && (nt.slice(1) === own || (endsRight(nt.slice(1), target) && spellOK(target.spellings, nt.slice(1))))) return true;
+    }
     if (endsRight(n, target) && spellOK(target.spellings, n)) return true;   // (a modern spelling two forms share, like אוכל, counts for both)
     if (others[n]) continue;
     // a pronoun or ו/ה stuck on the front by the recognizer ("אני כתבתי" → "אניכתבתי" is handled by the split above)

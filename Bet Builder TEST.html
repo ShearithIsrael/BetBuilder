@@ -1182,7 +1182,8 @@ var ACTS = [
 // WORLDS: one settlement on the moon for each tense. Each world has the same 6 levels; each level builds one building.
 var WORLDS = [
   { id:'past', he:'עָבָר', en:'PAST' },
-  { id:'pres', he:'הוֹוֶה', en:'PRESENT' }
+  { id:'pres', he:'הוֹוֶה', en:'PRESENT' },
+  { id:'futr', he:'עָתִיד', en:'FUTURE', tense:'fut' }   // the town is 'futr' (its own designs); the verbs are the 'fut' tense
 ];
 // what Hila says when a level starts, one line per kind of question (ACTS 1-8); recorded into voices.js by make_betbinyan_voices.py
 var LEVEL_SAY = ["Find the שֹׁרֶשׁ! Drag its three letters in order.", "Who is doing it?", "When does it happen?", "Pick the verb that fits the sentence.", "Find the missing verb, then read the whole sentence out loud.", "Say the missing verb out loud.", "Read the glowing word out loud.", "Fill the chart! Pick the missing word."];
@@ -1196,9 +1197,9 @@ var VOICE_FIX_AUDIO = {"בַּיִת מְרַחֵף": "data:audio/mpeg;base64,SU
 var WORLD_ACTS = [1, 7, 8, 2, 4, 5];   // root → read the chart (3 roots) → fill the chart → who? → pick the verb → read the sentence
 var LEVELS = [];
 WORLDS.forEach(function(w, wi){ WORLD_ACTS.forEach(function(a, k){
-  LEVELS.push(Object.assign({}, ACTS[a - 1], { n: wi * 6 + k + 1, k: k + 1, w: wi, act: a, tense: w.id, b: k }));
+  LEVELS.push(Object.assign({}, ACTS[a - 1], { n: wi * 6 + k + 1, k: k + 1, w: wi, act: a, tense: w.tense || w.id, b: k }));
 }); });
-var FUTR_WORLD = { id: 'futr', he: 'עָתִיד', en: 'FUTURE' };   // no levels yet: the design preview can open its town
+var FUTR_WORLD = WORLDS[2];
 function curWorld(){ return WORLDS[LEVELS[CFG.level - 1].w]; }
 function ACT(){ return LEVELS[CFG.level - 1].act; }
 // the chart: singular on the right, plural on the left (it's Hebrew)
@@ -1380,7 +1381,7 @@ function renderHub(){
   var all = cityAll(), open = function(wi){ return wi === 0 || (all[WORLDS[wi - 1].id] || []).length >= 6; };   // a time unlocks once the one before it is fully built
   if (!open(LEVELS[CFG.level - 1].w)) { var g0 = all[WORLDS[0].id] || []; CFG.level = 1; for (var k = 0; k < 6; k++) if (g0.indexOf(k) < 0) { CFG.level = k + 1; break; } save('betbinyan-cfg', CFG); built = cityBuilt(); nx = nextLevel0(); }
   var L = LEVELS[CFG.level - 1], B = BUILDINGS[L.b], W = curWorld();
-  document.getElementById('hub-town').innerHTML = '🌙 ' + (L.w === 0 ? 'YOUR SHTETL ON THE MOON' : 'YOUR <span class="heb">' + W.he + '</span> SETTLEMENT') + ' · ' + built.length + ' OF 6 BUILDINGS';
+  document.getElementById('hub-town').innerHTML = '🌙 ' + (L.w === 0 ? 'YOUR SHTETL ON THE MOON' : W.id === 'futr' ? 'YOUR CITY OF THE FUTURE' : 'YOUR <span class="heb">' + W.he + '</span> SETTLEMENT') + ' · ' + built.length + ' OF 6 BUILDINGS';
   document.getElementById('hub-go').innerHTML = '<span class="play-ic" aria-hidden="true"></span><span class="go-txt"><span style="white-space:nowrap">LEVEL ' + L.k + ' · BUILD ' + (B.noThe ? '' : 'THE ') + '<span class="heb">' + B.he + '</span></span><small>' + B.en + ' · ' + L.en + '</small></span>';
   binaHub();
   var hx = document.getElementById('hub-explore'); if (hx) hx.style.display = built.length ? '' : 'none';
@@ -1388,7 +1389,7 @@ function renderHub(){
   O.innerHTML = '<div class="world-chips" id="world-chips"></div>';
   document.getElementById('opt-set').innerHTML = '📚 VERBS: <b>' + set.label + '</b> ▾';
   var WC = document.getElementById('world-chips');
-  WORLDS.concat([{ id:'fut', he:'עָתִיד', en:'FUTURE', soon:true }]).forEach(function(w, wi){ var b = document.createElement('button');
+  WORLDS.forEach(function(w, wi){ var b = document.createElement('button');
     var locked = w.soon || !open(wi);
     b.innerHTML = (locked ? '🔒 ' : '') + '<span class="heb">' + w.he + '</span> ' + w.en;
     b.className = (L.w === wi ? 'cur' : '') + ((all[w.id] || []).length >= 6 ? ' done' : '') + (locked ? ' locked' : '');
@@ -4078,6 +4079,12 @@ function verbMatches(q, guesses){
   for (var i = 0; i < cands.length; i++) {
     var n = cands[i];
     if (n === own) return true;
+    // אַתֶּן (past): people often say it, and the recognizer often writes it, with the -TEM ending (כְּתַבְתֶּם for כְּתַבְתֶּן) — accept that
+    if (/תנ$/.test(own) && /תמ$/.test(n)) {
+      var nt = n.slice(0, -1) + 'נ';
+      if (nt === own || (endsRight(nt, target) && spellOK(target.spellings, nt))) return true;
+      if (/^[וה]/.test(nt) && (nt.slice(1) === own || (endsRight(nt.slice(1), target) && spellOK(target.spellings, nt.slice(1))))) return true;
+    }
     if (endsRight(n, target) && spellOK(target.spellings, n)) return true;   // (a modern spelling two forms share, like אוכל, counts for both)
     if (others[n]) continue;
     // a pronoun or ו/ה stuck on the front by the recognizer ("אני כתבתי" → "אניכתבתי" is handled by the split above)
