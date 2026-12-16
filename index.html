@@ -953,7 +953,7 @@ function showQ(){
     }
   }
   if (isMicAct()) micUI();
-  requestAnimationFrame(function(){ drawPlayMoon(); });
+  requestAnimationFrame(function(){ drawPlayMoon(); }); setTimeout(placeHero, 400);
   fitChart();
   var intro = R.i === 0 && !R.said && LEVEL_SAY[lv - 1];   // the first question of a level: Hila says what to do, then the question as usual
   if (intro && recordingFor(intro)) { R.said = true; var q0 = q; setTimeout(function(){ if (R.q === q0) speak([{ he: intro }], function(){ if (R.q === q0) readQ(); }); }, 450); }
@@ -2396,6 +2396,7 @@ function drawPlayMoon(force){
   var cv = document.getElementById('play-moon'), P = document.getElementById('screen-play'), sc = document.getElementById('scene'); if (!cv || !sc) return;
   var pr = P.getBoundingClientRect(), r = sc.getBoundingClientRect(), W = P.clientWidth;
   var sTop = r.top - pr.top, sH = r.height, hz = sTop + sH * .2, bottom = P.clientHeight - 4;
+  placeHero();   // Bina's spot depends on the building, so she is placed every time, even when the backdrop is unchanged
   var key = [W, P.clientHeight, Math.round(sTop), Math.round(sH), Math.round(bottom)].join(','); if (!force && key === PLAYMOON_KEY) return; PLAYMOON_KEY = key;
   var R = Math.max(W * .62, (bottom - hz) / 2, sH), H = P.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.style.height = H + 'px'; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
@@ -2404,13 +2405,16 @@ function drawPlayMoon(force){
   STARS.forEach(function(st){ c.fillStyle = 'rgba(255,255,255,' + (.3 + st[3] * .6) + ')'; c.fillRect(st[0] * W, st[1] * H, st[2], st[2]); });
   paintMoon(c, W / 2, hz + R, R, R, 1, sTop + sH * .96);
   // Bina stands ON the moon: if the round edge drops away under her, move her in until her feet are on the ground
-  var hero = document.getElementById('p-hero'); if (hero && SITE.v && SITE.v.tw) {   // Bina stands just left of the building, in the middle of the screen
-    hero.style.left = ''; var hw = hero.getBoundingClientRect().width, foot = SITE.v.tw * 1.75;
-    hero.style.left = Math.max(8, W / 2 - foot - hw * .75 - (r.left - pr.left)).toFixed(0) + 'px'; }
-  if (false) {
-    var hb = hero.getBoundingClientRect(), feet = hb.bottom - pr.top - hb.height * .02, depth = feet - hz - sH * .05;
-    if (depth > 0 && depth < R) { var dx = Math.sqrt(R * R - (R - depth) * (R - depth)), want = W / 2 - dx * .92 - hb.width / 2, now = hb.left - pr.left;
-      if (want > now) hero.style.left = (want - (r.left - pr.left)).toFixed(0) + 'px'; } }
+}
+// Bina stands just left of the building, in the middle of the screen. The building is re-fitted first:
+// a level's layout (the chart levels shrink the scene) settles after siteInit measured it.
+function placeHero(){
+  var hero = document.getElementById('p-hero'), P = document.getElementById('screen-play'), sc = document.getElementById('scene');
+  if (!hero || !P || !sc || !SITE.v || !P.classList.contains('active')) return;
+  siteDraw(); if (!SITE.v.tw || !sc.clientWidth) return;
+  var pr = P.getBoundingClientRect(), r = sc.getBoundingClientRect(), W = P.clientWidth;
+  hero.style.left = ''; var hw = hero.getBoundingClientRect().width, foot = SITE.v.tw * 1.75;
+  hero.style.left = Math.max(8, W / 2 - foot - hw * .75 - (r.left - pr.left)).toFixed(0) + 'px';
 }
 window.addEventListener('resize', function(){ drawPlayMoon(); });
 function siteLoop(){
