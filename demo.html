@@ -1,0 +1,52 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Bet Builder · design preview</title>
+<style>html,body{margin:0;height:100%;display:flex;flex-direction:column;background:#07071a;color:#f3ead2;font-family:system-ui,sans-serif}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid #2a2a55;flex-wrap:wrap}
+.bar b{color:#f5c842;margin-right:6px}
+button{padding:8px 14px;font-size:15px;border-radius:9px;border:1px solid #4a4a80;background:#14143a;color:#f3ead2;cursor:pointer}button:hover{border-color:#f5c842}
+#note{font-size:13px;color:#9a94c0;margin-left:auto}
+iframe{display:block;width:100%;flex:1;min-height:0;border:0}</style></head><body>
+<div class="bar"><b>Design preview:</b>
+<select id="wid" style="padding:8px;font-size:15px;border-radius:9px;background:#14143a;color:#f3ead2;border:1px solid #f5c842"><option value="past">עָבָר · old-timey</option><option value="pres">הוֹוֶה · today</option><option value="futr">עָתִיד · future (town only)</option></select>
+<span>Finish:</span>
+<button onclick="run(0)">🏠 House</button><button onclick="run(1)">🐄 Farm</button><button onclick="run(2)">🛒 Store</button>
+<button onclick="run(3)">🕍 Shul</button><button onclick="run(4)">🏫 School</button><button onclick="run(5)">🏛️ Government</button>
+<button onclick="run('town')">🌙 See the town</button>
+<button onclick="run('full')" style="border-color:#f5c842;color:#f5c842">🔭 Full town · explore</button>
+<span id="note">Test copy only · your own progress is put back afterwards.</span></div>
+<iframe id="f"></iframe>
+<script>
+var KEYS = ['betbinyan-city', 'betbinyan-best', 'betbinyan-cfg', 'betbinyan-design'], SAVED = null, DEMO = null;
+function backup(){ if (!SAVED) { SAVED = {}; KEYS.forEach(function(k){ SAVED[k] = localStorage.getItem(k); }); } }
+function restore(){ if (!SAVED) return; KEYS.forEach(function(k){ if (SAVED[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, SAVED[k]); }); SAVED = null; }
+window.addEventListener('pagehide', restore);
+// the demo keeps its own town between runs, so a design you pick shows up in "See the town"
+function useDemo(){ KEYS.forEach(function(k){ if (DEMO && DEMO[k] != null) localStorage.setItem(k, DEMO[k]); else localStorage.removeItem(k); }); }
+function keepDemo(){ DEMO = {}; KEYS.forEach(function(k){ DEMO[k] = localStorage.getItem(k); }); }
+setInterval(function(){ if (SAVED) keepDemo(); }, 1000);
+function run(kind){
+  if (SAVED) keepDemo(); restore(); backup(); useDemo();
+  var f = document.getElementById('f'), wid = document.getElementById('wid').value;
+  f.onload = function(){
+    var w = f.contentWindow, tries = 0;
+    (function go(){
+      if (typeof w.endRound !== 'function') { if (tries++ < 60) setTimeout(go, 200); return; }
+      try { var ov = w.document.getElementById('intro'); if (ov) ov.style.display = 'none'; w.document.getElementById('screen-title').classList.remove('intro'); if (w.INTRO) w.INTRO.on = false; } catch(e) {}
+      if (typeof kind === 'number' && wid === 'futr') {   // עָתִיד has no levels yet: open its style picker straight away
+        w.citySave('past', [0,1,2,3,4,5]); w.citySave('pres', [0,1,2,3,4,5]); w.CFG.level = 12; w.renderHub();
+        w.openDesign('futr', kind, function(){ var c = w.cityBuilt('futr'); if (c.indexOf(kind) < 0) c.push(kind); w.citySave('futr', c); });
+      } else if (typeof kind === 'number') {   // finish level kind+1: the buildings before it are already built (keeping your designs)
+        var base = wid === 'pres' ? 6 : 0, have = w.cityBuilt(wid).filter(function(b){ return b < kind; }); for (var b = 0; b < kind; b++) if (have.indexOf(b) < 0) have.push(b);
+        if (wid === 'pres') w.citySave('past', [0,1,2,3,4,5]); w.citySave(wid, have); w.CFG.level = base + kind + 1;
+        w.R.qs = new Array(10).fill({}); w.R.score = 10; w.R.i = 9; w.endRound();
+      } else if (kind === 'full') {   // all six built; any building without a design gets a mix of styles
+        var mix = [1, 0, 2, 0, 1, 0], base0 = wid === 'pres' ? 6 : 0, set = wid === 'past' ? w.DESIGNS_PAST : wid === 'futr' ? w.DESIGNS_FUTR : w.DESIGNS_PRES;
+        if (base0 || wid === 'futr') w.citySave('past', [0,1,2,3,4,5]); if (wid === 'futr') { w.citySave('pres', [0,1,2,3,4,5]); base0 = 6; }
+        for (var i = 0; i < 6; i++) if (!w.designOf(wid, i)) w.saveDesign(wid, i, Object.assign({ v: mix[i] }, set[i].styles[mix[i]].def));
+        w.citySave(wid, [0,1,2,3,4,5]); w.CFG.level = base0 + 6; w.renderHub();
+        setTimeout(function(){ w.openExplore(wid === 'futr' ? 'futr' : undefined); }, 900);
+      } else { var c = w.cityBuilt(wid), base = wid === 'pres' ? 6 : 0; if (base) w.citySave('past', [0,1,2,3,4,5]); w.CFG.level = base + Math.min(6, c.length + 1); w.renderHub(); }
+    })();
+  };
+  f.src = 'design.html?t=' + Date.now();
+}
+</script></body></html>
