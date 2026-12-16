@@ -273,6 +273,14 @@ button{font:inherit;color:inherit}
 #screen-play.chartmode .cell .pr small{font-size:calc(clamp(13px,3.4vw,16px) * var(--cz))}
 #screen-play.chartmode .chart-h .heb{font-size:calc(clamp(14px,3.8vw,18px) * var(--cz))}
 #screen-play.chartmode .chart-sent{font-size:calc(clamp(17px,4.3vw,22px) * var(--cz))!important}
+/* wide, short screens (iPad sideways, laptops): the chart gets the whole height on the left, the microphone and buttons sit beside it */
+@media (min-aspect-ratio:5/4) and (min-width:900px){
+  #screen-play.chartmode .play-bottom{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,28%);grid-template-rows:auto auto auto 1fr;column-gap:20px;justify-items:center;align-items:start;padding:0 18px 10px}
+  #screen-play.chartmode .card{grid-column:1;grid-row:1 / span 4;width:min(calc(640px * var(--cz)),100%)}
+  #screen-play.chartmode .answers{grid-column:2;grid-row:1;width:100%;margin-top:clamp(10px,6vh,60px)}
+  #screen-play.chartmode .fb{grid-column:2;grid-row:2}
+  #screen-play.chartmode .next-row{grid-column:2;grid-row:3}
+}
 #screen-play .scene{display:block;max-width:none;width:100%;padding:0;height:clamp(150px,30vh,320px);overflow:hidden;border-bottom:1px solid #1a1a40}
 #screen-play .scene::after{display:none}
 /* one moon behind the whole play screen: the building on its lit top, the questions over its dark lower half */
@@ -596,14 +604,18 @@ function fitChart(){
   if (!S.classList.contains('chartmode') || !S.classList.contains('active')) return;
   var ch = pb.querySelector('.chart'); if (!ch) return;
   var room = pb.clientHeight - 30;   // keep space for the feedback line that appears after an answer
+  var side = getComputedStyle(pb).display === 'grid';   // chart and microphone side by side (wide screens)
+  if (side) room = pb.clientHeight - 14;
   function used(){ var top = pb.getBoundingClientRect().top, b = 0; [].forEach.call(pb.children, function(c){ if (c.offsetParent) b = Math.max(b, c.getBoundingClientRect().bottom - top); }); return b + 10; }
   function fits(){ return used() <= room && [].every.call(ch.children, function(c){ return c.scrollWidth <= c.clientWidth + 1 && c.offsetWidth * 2 <= ch.clientWidth + 1; }); /* layout sizes, so the glowing cell's little zoom doesn't count */ }
   if (!fits()) return;
-  var lo = 1, hi = 2.2;
+  var lo = 1, hi = side ? 2.6 : 2.2;
   for (var i = 0; i < 9; i++) { var mid = (lo + hi) / 2; pb.style.setProperty('--cz', mid); if (fits()) lo = mid; else hi = mid; }
   pb.style.setProperty('--cz', lo.toFixed(3));
 }
 window.addEventListener('resize', function(){ clearTimeout(fitChart._t); fitChart._t = setTimeout(fitChart, 150); });
+window.addEventListener('orientationchange', function(){ clearTimeout(fitChart._t); fitChart._t = setTimeout(fitChart, 400); });   // iPad: measure again once the turn has settled
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ fitChart(); });   // Hebrew letters are wider once their font arrives
 function chartHTML(v, tense, lit, mode){
   var h = '<div class="chart-h"><span class="heb">' + tenseOf(tense).he + '</span> ' + tenseOf(tense).label + ' · <span class="heb">' + v.root.join('־') + '</span> ' + v.e + ' ' + v.en + '</div><div class="chart">';
   CHART_ROWS.forEach(function(r){ r.forEach(function(p){
@@ -1051,9 +1063,11 @@ function correct(){
     body.appendChild(ex); body.appendChild(en);
   }
   var auto = MIC.on && isMicAct();
-  speak([{ he: p.join(' ') }]);
   clearTimeout(MIC.adv);
-  if (auto) MIC.adv = setTimeout(function(){ if (R.q === q && MIC.on) nextQ(); }, 5000);   // the mic stays on: next question after 5 seconds
+  // read the sentence in Hebrew, then in English (without the (m)/(f) marks)
+  speak([{ he: p.join(' ') }, { en: enSentence(q.v, q.t, q.p).replace(/ \([mf]\)/g, '') }], function(){
+    if (auto) MIC.adv = setTimeout(function(){ if (R.q === q && MIC.on) nextQ(); }, 1500);   // the mic stays on: next question soon after she finishes
+  });
   var nb = document.getElementById('next'); nb.classList.add('on');
   setTimeout(function(){ var pb = document.getElementById('play-bottom'); if (pb.scrollHeight > pb.clientHeight + 1) pb.scrollTo({ top: pb.scrollHeight, behavior: 'smooth' }); }, 60);   // only the question area scrolls — the picture stays put
   R.i++; hud();
@@ -3751,6 +3765,10 @@ function speak(parts, done){
 }
 function sayEn(text, cb){
   var fin = false; function f(){ if (fin) return; fin = true; cb(); }
+  var rec = recordingFor(text);   // Hila's recording when there is one (the English sentences), so it's the same voice as the Hebrew
+  if (rec) { setTimeout(f, 3000 + text.length * 120);
+    try { if (!voiceAudio) voiceAudio = new Audio(); voiceAudio.onended = f; voiceAudio.onerror = f; voiceAudio.src = rec; voiceAudio.volume = 1;
+      voiceAudio.defaultPlaybackRate = voiceAudio.playbackRate = 1; var pr = voiceAudio.play(); if (pr && pr.catch) pr.catch(f); return; } catch(e) {} }
   if (!('speechSynthesis' in window)) return f();
   try { var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; if (EN_VOICE) try { u.voice = EN_VOICE; } catch(e) {} u.rate = 0.95; u.volume = 0.9;
     u.onend = f; u.onerror = f; lastUtter = u; speechSynthesis.speak(u); setTimeout(f, 1500 + text.length * 90); } catch(e) { f(); }
@@ -3783,7 +3801,17 @@ function sayHe(text, cb){
 // two songs: the klezmer theme on the opening page and the library, the level song while building
 var MUS_MENU = document.getElementById('music-menu'), MUS_L1 = document.getElementById('music-l1'), MUS_L3 = document.getElementById('music-l3'), MUS_WIN = document.getElementById('music-win'), MUS_STARTED = false;
 var MUS = MUS_MENU, MUSIC_LVL = load('betbinyan-musvol', 0.5), MUS_ON = load('betbinyan-muson', true), DUCKED = false;
-function musVol(){ MUS.volume = Math.max(0, Math.min(1, 0.4 * MUSIC_LVL * (DUCKED ? 0.75 : 1))); }
+// iPhone/iPad ignore an audio player's volume, so the songs play through one Web Audio volume knob instead
+var MUS_G = null;
+function musGraph(){
+  if (MUS_G) return MUS_G;
+  try { var c = AC(), g = c.createGain(); g.connect(c.destination);
+    [MUS_MENU, MUS_L1, MUS_L3, MUS_WIN].forEach(function(a){ c.createMediaElementSource(a).connect(g); a.volume = 1; });
+    MUS_G = g; musVol(); } catch(e) { MUS_G = null; }
+  return MUS_G;
+}
+function musVol(){ var v = Math.max(0, Math.min(1, 0.4 * MUSIC_LVL * (DUCKED ? 0.75 : 1)));
+  if (MUS_G) { try { MUS_G.gain.setTargetAtTime(v, AC().currentTime, 0.05); } catch(e) { MUS_G.gain.value = v; } } else MUS.volume = v; }
 function duck(on){ DUCKED = on; musVol(); }
 function setMusicLevel(v){ MUSIC_LVL = v; save('betbinyan-musvol', v); musVol(); var ic = !MUS_ON || v === 0 ? '🔇' : v < .4 ? '🔈' : '🔉'; document.getElementById('mus-btn').textContent = ic; var hm = document.getElementById('hud-mus'); if (hm) hm.textContent = ic;
   ['mus-range', 'hud-range'].forEach(function(id){ var r = document.getElementById(id); if (r && +r.value !== Math.round(v * 100)) r.value = Math.round(v * 100); }); }
@@ -3797,7 +3825,8 @@ function musicFor(id){
 MUS_WIN.addEventListener('ended', function(){ if (MUS !== MUS_WIN) return; MUS = MUS_MENU; if (MUS_STARTED && MUS_ON) startMusic(); else musVol(); });   // the win song plays once, then the theme comes back
 function toggleMusic(){ MUS_ON = !MUS_ON; save('betbinyan-muson', MUS_ON); if (MUS_ON) startMusic(); else MUS.pause(); setMusicLevel(MUSIC_LVL); }
 document.getElementById('mus-range').value = Math.round(MUSIC_LVL * 100); setMusicLevel(MUSIC_LVL);
-document.addEventListener('pointerdown', function once(){ startMusic(); document.removeEventListener('pointerdown', once, true); }, true);
+document.addEventListener('pointerdown', function once(){ musGraph(); startMusic(); document.removeEventListener('pointerdown', once, true); }, true);   // the volume knob is built inside the first tap, which iOS requires
+document.addEventListener('touchend', function(){ if (_ac && _ac.state !== 'running') try { _ac.resume(); } catch(e) {} }, true);   // iOS pauses Web Audio after a call or the lock screen; the next tap wakes it
 var _ac = null; function AC(){ if (!_ac) _ac = new (window.AudioContext || window.webkitAudioContext)(); if (_ac.state === 'suspended') _ac.resume(); return _ac; }
 function tone(f, t0, d, type, vol){ try { var c = AC(), o = c.createOscillator(), g = c.createGain(); o.type = type || 'square'; o.frequency.value = f;
   g.gain.setValueAtTime(vol || .08, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + d); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + d + .02); } catch(e) {} }
