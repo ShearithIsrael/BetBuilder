@@ -688,7 +688,7 @@ function go(id){
   document.querySelectorAll('.screen').forEach(function(s){ s.classList.toggle('active', s.id === id); });
   document.body.classList.toggle('playing', id === 'screen-play');
   if (id === 'screen-title') renderHub();
-  if (typeof musicFor === 'function') musicFor(id);
+  if (typeof musicFor === 'function') { musicFor(id); musVol(); }
   if (id !== 'screen-play' && typeof micOff === 'function' && MIC.on) micOff();
   if (id !== 'screen-end') { var ea = document.getElementById('e-after'); if (ea) ea.classList.remove('on'); }   // the end screen's buttons go away with it
   if (id !== 'screen-play') { killRec(); }
@@ -897,7 +897,7 @@ function showQ(){
   hud(); fb('');
   var nbx = document.getElementById('next'); nbx.classList.remove('on', 'good'); nbx.innerHTML = 'NEXT ▶';
   var lv = ACT(), L = ACTS[lv - 1], body = document.getElementById('q-body'), A = document.getElementById('answers');
-  document.getElementById('screen-play').classList.toggle('chartmode', lv === 7 || lv === 8);
+  document.getElementById('screen-play').classList.toggle('chartmode', lv === 7 || lv === 8 || lv === 5);   // level 6 (read the sentence) shows the whole chart for reference
   document.getElementById('screen-play').classList.toggle('simple', lv === 1 || lv === 4);
   if (R.i === 0) { clearTimeout(BANIM['p-hero']); binaPlay('p-hero', WALK, (lv === 7 || lv === 8) ? 'plan' : 'idle'); }
   document.getElementById('q-ask').innerHTML = askHTML(L.ask);
@@ -941,7 +941,8 @@ function showQ(){
     var hint = lv === 6 ? '<div class="q-hint"><span>ROOT</span>' + heWord(q.v.root.join('־')) + '<span>·</span><span>' + tn.label + '</span>' + heWord(tn.he) + '<span>·</span><span>TO ' + q.v.eng[0].toUpperCase() + '</span>' + heWord(q.v.inf) + '</div>' : '';
     var rootBig = lv === 4 ? '<div class="root-big heb">' + q.v.root.join('־') + '</div><div class="root-en">' + q.v.e + ' ' + q.v.en + '</div>'
                 : lv === 5 ? '<div class="root-big heb">' + q.v.root.join('־') + '</div>' : '';
-    body.innerHTML = rootBig + '<div class="q-sent heb">' + sent + '</div>' + (lv === 5 ? '' : '<div class="q-en">' + enSentence(q.v, q.t, q.p) + '</div>') + hint;
+    body.innerHTML = rootBig + '<div class="q-sent heb">' + sent + '</div>' + (lv === 5 ? '' : '<div class="q-en">' + enSentence(q.v, q.t, q.p) + '</div>') + hint
+      + (lv === 5 ? chartHTML(q.v, q.t, null, 'read') : '');   // the whole chart for this tense, nothing lit: find the form that fits
     if (lv === 4) {
       var opts = distractors(q);
       shuffle([q.f].concat(opts)).forEach(function(f){ addAns(A, heWord(f), '', f === q.f); });
@@ -3888,8 +3889,10 @@ function musGraph(){
     MUS_G = g; musVol(); } catch(e) { MUS_G = null; }
   return MUS_G;
 }
-function musVol(){ var v = Math.max(0, Math.min(1, 0.4 * MUSIC_LVL * (DUCKED ? 0.75 : 1)));
+function musVol(){ var v = Math.max(0, Math.min(1, 0.4 * MUSIC_LVL * (DUCKED ? 0.75 : 1) * (readingNow() ? 0.2 : 1)));
   if (MUS_G) { try { MUS_G.gain.setTargetAtTime(v, AC().currentTime, 0.05); } catch(e) { MUS_G.gain.value = v; } } else MUS.volume = v; }
+// reading levels (the 🎤 questions): the music plays very low, so the player and the mic can hear
+function readingNow(){ try { return document.body.classList.contains('playing') && isMicAct(); } catch(e) { return false; } }
 function duck(on){ DUCKED = on; musVol(); }
 function setMusicLevel(v){ MUSIC_LVL = v; save('betbinyan-musvol', v); musVol(); var ic = !MUS_ON || v === 0 ? '🔇' : v < .4 ? '🔈' : '🔉'; document.getElementById('mus-btn').textContent = ic; var hm = document.getElementById('hud-mus'); if (hm) hm.textContent = ic;
   ['mus-range', 'hud-range'].forEach(function(id){ var r = document.getElementById(id); if (r && +r.value !== Math.round(v * 100)) r.value = Math.round(v * 100); }); }
