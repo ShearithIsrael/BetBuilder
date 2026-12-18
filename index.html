@@ -3606,7 +3606,14 @@ function verbMatches(q, guesses){
   var cands = [];
   withNumberWords(guesses).forEach(function(h){
     var ws = hebrewOnly(h).split(/\s+/).map(function(x){ return normHeb(x).replace(/[^א-ת]/g, ''); }).filter(Boolean);
-    for (var a = 0; a < ws.length; a++) { cands.push(ws[a]); if (a + 1 < ws.length) cands.push(ws[a] + ws[a + 1]); }
+    for (var a = 0; a < ws.length; a++) { cands.push(ws[a]); if (a + 1 < ws.length) {
+      // one word heard as two (שָׁמְרָה → "שם רע", "שמה רה"): join them, and forgive a silent letter where they meet
+      // and a final ע/א written for the ה sound
+      var x = ws[a], y = ws[a + 1], js = [x + y];
+      if (x.length > 1 && /[אהע]$/.test(x)) js.push(x.slice(0, -1) + y);
+      if (y.length > 1 && /^[אהע]/.test(y) && !/[אהע]$/.test(x)) js.push(x + y.slice(1));
+      js.forEach(function(j){ cands.push(j); if (/[עא]$/.test(j) && /ה$/.test(own)) cands.push(j.slice(0, -1) + 'ה'); });
+    } }
   });
   for (var i = 0; i < cands.length; i++) {
     var n = cands[i];
