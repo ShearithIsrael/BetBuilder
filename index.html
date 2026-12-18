@@ -3670,7 +3670,7 @@ function micHold(){
   if (!MIC.on || MIC.held) return; MIC.held = true; clearTimeout(MIC.restarting);
   if (MIC.mode === 'dict' && DICT) { try { DICT.stop().catch(function(){}); } catch(e) {} }
   var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
-  if (IS_TOUCH) { audioMode(false); MIC.settle = Date.now() + 350; }   // give the phone a moment to leave "call" mode before the voice starts
+  if (IS_TOUCH) { audioMode(false); MIC.settle = Date.now() + 1000; }   // give the phone a moment to leave "call" mode before the voice starts
 }
 function micRelease(){
   if (!MIC.held) return; var id = MIC.holdId;
