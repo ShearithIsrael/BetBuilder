@@ -127,6 +127,7 @@ button{font:inherit;color:inherit}
 @keyframes micpulse{0%,100%{box-shadow:0 0 10px rgba(61,232,154,.4)}50%{box-shadow:0 0 26px rgba(61,232,154,.85)}}
 .mic-row{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}
 .heard{font-size:clamp(16px,4.2vw,20px);color:#9a94c0;min-height:24px;text-align:center}
+.call-chip{font:inherit;font-size:11px;letter-spacing:1px;color:#9a94c0;background:none;border:1px solid #3a3560;border-radius:12px;padding:3px 10px;cursor:pointer}
 .heard .heb{font-size:clamp(18px,5vw,24px);color:var(--cream)}
 .skip{font-family:'Press Start 2P',monospace;font-size:clamp(6px,1.6vw,8px);background:transparent;border:1px solid var(--line);color:#9a94c0;border-radius:4px;padding:7px 10px;cursor:pointer}
 .fb{min-height:28px;margin-top:6px;font-family:'Press Start 2P',monospace;font-size:clamp(8px,2.2vw,12px);text-align:center;line-height:1.6;padding:0 10px}
@@ -909,7 +910,7 @@ function showQ(){
     if (lv === 8) { shuffle([q.f].concat(distractors(q))).forEach(function(f){ addAns(A, heWord(f), '', f === q.f); }); }
     else {
       A.className = '';
-      A.innerHTML = '<div class="mic-row"><button class="mic" id="mic" onclick="listen()">🎤</button><div class="heard" id="heard">Tap 🎤 once, then just read — it keeps listening</div>' +
+      A.innerHTML = '<div class="mic-row"><button class="mic" id="mic" onclick="listen()">🎤</button><div class="heard" id="heard">Tap 🎤 once, then just read — it keeps listening</div>' + callChip() +
         '<button class="skip" onclick="hearAnswer()">🔊 HEAR IT</button></div>'; micUI();
     }
   } else if (lv === 1) {
@@ -946,7 +947,7 @@ function showQ(){
       shuffle([q.f].concat(opts)).forEach(function(f){ addAns(A, heWord(f), '', f === q.f); });
     } else {
       A.className = '';
-      A.innerHTML = '<div class="mic-row"><button class="mic" id="mic" onclick="listen()">🎤</button><div class="heard" id="heard">Tap 🎤 once, then just read — it keeps listening</div>' +
+      A.innerHTML = '<div class="mic-row"><button class="mic" id="mic" onclick="listen()">🎤</button><div class="heard" id="heard">Tap 🎤 once, then just read — it keeps listening</div>' + callChip() +
         '<button class="skip" onclick="hearAnswer()">🔊 HEAR THE ANSWER</button></div>'; micUI();
       if (lv === 6) document.getElementById('heard').textContent = 'Tap 🎤 once, then say the missing verb';
       if (lv === 5 && !MIC.on) document.getElementById('heard').textContent = 'Tap 🎤 once, then read the whole sentence';
@@ -3640,6 +3641,14 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
 // iPhone/iPad: while the mic is open the phone is in "call" mode and plays sound quietly and muffled through it.
 // Safari lets a page say which mode it wants, so switch to playback the moment the mic closes and wait a beat before talking.
 var IS_TOUCH = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// CALL MODE (phones and tablets, a test): like a phone call, the mic stays open while Hila talks — no beeps, nothing cut off.
+// What the mic hears while she talks is thrown away, and the sound is boosted because a phone plays quietly while its mic is open.
+var CALL = IS_TOUCH && load('bb-callmode', true), CALL_BOOST = 2.5;
+function callOn(){ return CALL && MIC.mode === 'native'; }
+function callChip(){ return IS_TOUCH ? '<button class="call-chip" id="call-chip" onclick="toggleCall()">' + callChipText() + '</button>' : ''; }
+function callChipText(){ return CALL ? '📞 CALL MODE: ON' : '📞 CALL MODE: OFF'; }
+function toggleCall(){ CALL = !CALL; save('bb-callmode', CALL); var c = document.getElementById('call-chip'); if (c) c.textContent = callChipText(); boostVol();
+  if (MIC.on) { micOff(); listen(); } }
 function audioMode(recording){ try { if (IS_TOUCH && navigator.audioSession) navigator.audioSession.type = recording ? 'play-and-record' : 'playback'; } catch(e) {} }
 var MIC = { on: false, buf: '', mute: 0, missed: false, restarting: 0, skipFinal: 0, fails: 0 };
 var DICT = null, DICT_LANG = null, HE_LANGS = ['he-IL', 'he', 'iw-IL', 'iw'];
@@ -3668,12 +3677,16 @@ function killRec(){ if (MIC.on) return; var r = rec; rec = null; if (r) { try { 
 function micHold(){
   MIC.holdId = (MIC.holdId || 0) + 1;
   if (!MIC.on || MIC.held) return; MIC.held = true; clearTimeout(MIC.restarting);
+  if (callOn() && rec) { MIC.talk = true; return; }   // call mode: keep listening, but ignore everything until she's done
   if (MIC.mode === 'dict' && DICT) { try { DICT.stop().catch(function(){}); } catch(e) {} }
   var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
   if (IS_TOUCH) { audioMode(false); MIC.settle = Date.now() + 1000; }   // give the phone a moment to leave "call" mode before the voice starts
 }
 function micRelease(){
   if (!MIC.held) return; var id = MIC.holdId;
+  if (MIC.talk) { setTimeout(function(){ if (!MIC.held || id !== MIC.holdId || !MIC.talk) return;
+      MIC.talk = false; MIC.held = false; MIC.buf = ''; MIC.skipFinal = 0; MIC.dropPhrase = !!MIC.phraseOpen; MIC.mute = Date.now() + 400;   // the sentence the mic was in the middle of is hers: drop it
+      if (MIC.on && !rec && SR) nativeStart(); }, 120); return; }
   setTimeout(function(){
     if (!MIC.held || id !== MIC.holdId) return;   // the game started talking again
     MIC.held = false; if (!MIC.on) return;
@@ -3682,7 +3695,7 @@ function micRelease(){
   }, 120);
 }
 function micOff(){
-  MIC.on = false; MIC.buf = ''; MIC.held = false;
+  MIC.on = false; MIC.buf = ''; MIC.held = false; MIC.talk = false;
   if (DICT) { try { DICT.stop().catch(function(){}); } catch(e) {} }
   var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
   audioMode(false); micUI();
@@ -3716,6 +3729,7 @@ function nativeStart(){
   r.onresult = function(ev){ if (rec !== r) return; MIC.fails = 0;
     for (var i = ev.resultIndex; i < ev.results.length; i++) {
       var alts = []; for (var a = 0; a < ev.results[i].length; a++) alts.push(ev.results[i][a].transcript);
+      MIC.phraseOpen = !ev.results[i].isFinal && !!String(alts[0] || '').trim();
       micHeard(alts, ev.results[i].isFinal);
     } };
   r.onerror = function(e){ if (rec !== r) return;
@@ -3762,7 +3776,8 @@ function latinMatches(q, texts){
 function micNewQuestion(){
   MIC.buf = ''; MIC.skipFinal = 0; MIC.qStart = Date.now();
   if (!MIC.on) return;
-  if (MIC.mode === 'native') { var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
+  if (callOn() && rec) { if (MIC.phraseOpen) MIC.dropPhrase = true; }   // call mode: no restart (no beep); drop the sentence still being heard
+  else if (MIC.mode === 'native') { var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
     clearTimeout(MIC.restarting); MIC.restarting = setTimeout(function(){ if (MIC.on && !rec) { try { nativeStart(); } catch(e) {} } }, 200); }
   else if (MIC.phraseOpen) MIC.dropPhrase = true;
   micUI();
@@ -3820,7 +3835,7 @@ function speak(parts, done){
 }
 function sayEn(text, cb){
   var fin = false; function f(){ if (fin) return; fin = true; cb(); }
-  var rec = recordingFor(text);   // Hila's recording when there is one (the English sentences), so it's the same voice as the Hebrew
+  var rec = recordingFor(text); if (BOOST) AC();   // Hila's recording when there is one (the English sentences), so it's the same voice as the Hebrew
   if (rec) { setTimeout(f, 3000 + text.length * 120);
     try { if (!voiceAudio) voiceAudio = new Audio(); voiceAudio.onended = f; voiceAudio.onerror = f; voiceAudio.src = rec; voiceAudio.volume = 1;
       voiceAudio.defaultPlaybackRate = voiceAudio.playbackRate = 1; var pr = voiceAudio.play(); if (pr && pr.catch) pr.catch(f); return; } catch(e) {} }
@@ -3833,7 +3848,7 @@ function recordingFor(t){ var V = window.BB_VOICES; return V ? (V[t] || V[t.norm
 function sayHe(text, cb){
   var fin = false, started = false, fell = false; function f(){ if (fin) return; fin = true; cb(); }
   setTimeout(f, 2500 + text.length * 160);
-  var rec0 = recordingFor(text);
+  var rec0 = recordingFor(text); if (BOOST) AC();
   if (rec0) { try { if (!voiceAudio) voiceAudio = new Audio(); voiceAudio.onended = f; voiceAudio.onerror = function(){ deviceOrOnline(); };
       voiceAudio.src = rec0; voiceAudio.volume = 1; try { voiceAudio.preservesPitch = true; voiceAudio.webkitPreservesPitch = true; } catch(e) {}
       voiceAudio.defaultPlaybackRate = voiceAudio.playbackRate = 0.9;
@@ -3858,9 +3873,17 @@ var MUS_MENU = document.getElementById('music-menu'), MUS_L1 = document.getEleme
 var MUS = MUS_MENU, MUSIC_LVL = load('betbinyan-musvol', 0.5), MUS_ON = load('betbinyan-muson', true), DUCKED = false;
 // iPhone/iPad ignore an audio player's volume, so the songs play through one Web Audio volume knob instead
 var MUS_G = null;
+var BOOST = null;   // phones: everything goes through one louder output (with a limiter so it doesn't crackle)
+function boostOut(){ var c = AC(); if (!IS_TOUCH) return c.destination; if (BOOST) return BOOST;
+  try { var comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = .003; comp.release.value = .2; comp.connect(c.destination);
+    var b = c.createGain(); b.connect(comp); BOOST = b; boostVol();
+    if (!voiceAudio) voiceAudio = new Audio(); c.createMediaElementSource(voiceAudio).connect(b);   // Hila's voice too
+  } catch(e) { if (!BOOST) return c.destination; }
+  return BOOST; }
+function boostVol(){ if (BOOST) try { BOOST.gain.value = CALL ? CALL_BOOST : 1; } catch(e) {} }
 function musGraph(){
   if (MUS_G) return MUS_G;
-  try { var c = AC(), g = c.createGain(); g.connect(c.destination);
+  try { var c = AC(), g = c.createGain(); g.connect(boostOut());
     [MUS_MENU, MUS_L1, MUS_L3, MUS_WIN].forEach(function(a){ c.createMediaElementSource(a).connect(g); a.volume = 1; });
     MUS_G = g; musVol(); } catch(e) { MUS_G = null; }
   return MUS_G;
@@ -3882,9 +3905,9 @@ function toggleMusic(){ MUS_ON = !MUS_ON; save('betbinyan-muson', MUS_ON); if (M
 document.getElementById('mus-range').value = Math.round(MUSIC_LVL * 100); setMusicLevel(MUSIC_LVL);
 document.addEventListener('pointerdown', function once(){ musGraph(); startMusic(); document.removeEventListener('pointerdown', once, true); }, true);   // the volume knob is built inside the first tap, which iOS requires
 document.addEventListener('touchend', function(){ if (_ac && _ac.state !== 'running') try { _ac.resume(); } catch(e) {} }, true);   // iOS pauses Web Audio after a call or the lock screen; the next tap wakes it
-var _ac = null; function AC(){ if (!_ac) _ac = new (window.AudioContext || window.webkitAudioContext)(); if (_ac.state === 'suspended') _ac.resume(); return _ac; }
+var _ac = null; function AC(){ if (!_ac) _ac = new (window.AudioContext || window.webkitAudioContext)(); if (_ac.state !== 'running' && _ac.state !== 'closed') { try { var pr = _ac.resume(); if (pr && pr.catch) pr.catch(function(){}); } catch(e) {} } return _ac; }
 function tone(f, t0, d, type, vol){ try { var c = AC(), o = c.createOscillator(), g = c.createGain(); o.type = type || 'square'; o.frequency.value = f;
-  g.gain.setValueAtTime(vol || .08, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + d); o.connect(g); g.connect(c.destination); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + d + .02); } catch(e) {} }
+  g.gain.setValueAtTime(vol || .08, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + d); o.connect(g); g.connect(boostOut()); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + d + .02); } catch(e) {} }
 function sfxTick(){ tone(880, 0, .08, 'square', .05); }
 function sfxGood(){ [523, 659, 784, 1047].forEach(function(f, i){ tone(f, i * .07, .18, 'triangle', .1); }); }
 function sfxBad(){ tone(220, 0, .18, 'sawtooth', .06); tone(165, .12, .25, 'sawtooth', .06); }
@@ -4058,34 +4081,34 @@ function sfxWarp(){   // engines roar up, a rushing whoosh through the stars
   try { var c = AC(), t = c.currentTime, n = noiseSrc(), bp = c.createBiquadFilter(), g = c.createGain();
     bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(250, t); bp.frequency.exponentialRampToValueAtTime(2800, t + 1.6); bp.frequency.exponentialRampToValueAtTime(350, t + 2.9);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + 1.1); g.gain.setValueAtTime(.22, t + 1.8); g.gain.exponentialRampToValueAtTime(.0001, t + 3.0);
-    n.connect(bp); bp.connect(g); g.connect(c.destination); n.start(t); n.stop(t + 3.1);
+    n.connect(bp); bp.connect(g); g.connect(boostOut()); n.start(t); n.stop(t + 3.1);
     var o = c.createOscillator(), lp = c.createBiquadFilter(), g2 = c.createGain(); o.type = 'sawtooth';
     o.frequency.setValueAtTime(48, t); o.frequency.exponentialRampToValueAtTime(190, t + 1.8); o.frequency.exponentialRampToValueAtTime(70, t + 2.8);
     lp.type = 'lowpass'; lp.frequency.value = 600; g2.gain.setValueAtTime(.0001, t); g2.gain.exponentialRampToValueAtTime(.06, t + 1.2); g2.gain.exponentialRampToValueAtTime(.0001, t + 2.9);
-    o.connect(lp); lp.connect(g2); g2.connect(c.destination); o.start(t); o.stop(t + 3); } catch(e) {}
+    o.connect(lp); lp.connect(g2); g2.connect(boostOut()); o.start(t); o.stop(t + 3); } catch(e) {}
 }
 function sfxArrive(){   // slowing down as the moon swings into view
   try { var c = AC(), t = c.currentTime, o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
     o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(180, t + 1.1);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.09, t + .15); g.gain.exponentialRampToValueAtTime(.0001, t + 1.2);
-    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 1.25); } catch(e) {}
+    o.connect(g); g.connect(boostOut()); o.start(t); o.stop(t + 1.25); } catch(e) {}
 }
 function sfxLand(){   // boots touch down with a puff of moon dust
   sfxThud(1.1);
   try { var c = AC(), t = c.currentTime, n = noiseSrc(), lp = c.createBiquadFilter(), g = c.createGain(); lp.type = 'lowpass'; lp.frequency.value = 900;
-    g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .35); n.connect(lp); lp.connect(g); g.connect(c.destination); n.start(t); n.stop(t + .4); } catch(e) {}
+    g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.0001, t + .35); n.connect(lp); lp.connect(g); g.connect(boostOut()); n.start(t); n.stop(t + .4); } catch(e) {}
 }
 function sfxTitle(){   // a bright, rising shimmer as the title comes up over the moon
   [523, 659, 784, 1047, 1319, 1568].forEach(function(f, i){ tone(f, i * .1, .5, 'triangle', .07); tone(f * 2, i * .1 + .03, .25, 'sine', .02); });
   try { var c = AC(), t = c.currentTime; [262, 392, 523].forEach(function(f){ var o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = f;
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.045, t + .6); g.gain.exponentialRampToValueAtTime(.0001, t + 1.9);
-    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 2); }); } catch(e) {}
+    o.connect(g); g.connect(boostOut()); o.start(t); o.stop(t + 2); }); } catch(e) {}
 }
 function sfxRise(){   // a deep hum that climbs as the title rises up from behind the moon
   try { var c = AC(), t = c.currentTime, D = 1.3, out = c.createGain(), lp = c.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.setValueAtTime(220, t); lp.frequency.exponentialRampToValueAtTime(1400, t + D);
     out.gain.setValueAtTime(.0001, t); out.gain.exponentialRampToValueAtTime(.13, t + .35); out.gain.setValueAtTime(.13, t + D - .3); out.gain.exponentialRampToValueAtTime(.0001, t + D + .5);
-    lp.connect(out); out.connect(c.destination);
+    lp.connect(out); out.connect(boostOut());
     [[55, 'sawtooth'], [55.6, 'sawtooth'], [110, 'sine']].forEach(function(o){
       var osc = c.createOscillator(); osc.type = o[1]; osc.frequency.setValueAtTime(o[0], t); osc.frequency.exponentialRampToValueAtTime(o[0] * 2.2, t + D);
       var lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 6; lg.gain.value = o[0] * .02; lfo.connect(lg); lg.connect(osc.frequency);
