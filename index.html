@@ -189,11 +189,15 @@ button{font:inherit;color:inherit}
 .hub-hero.flip{transform:scaleX(-1)}
 .bina.bob img{animation:binabob 2.6s ease-in-out infinite}
 @keyframes binabob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-3px)}}
-.hub-player{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:5;font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.9vw,10px);color:var(--cream);background:rgba(20,20,58,.8);border:2px solid var(--line);border-radius:20px;padding:8px 12px;cursor:pointer;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hub-player{min-width:0;flex:0 1 auto;font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.9vw,10px);color:var(--cream);background:rgba(20,20,58,.8);border:2px solid var(--line);border-radius:20px;padding:8px 12px;cursor:pointer;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hub-player:hover{border-color:var(--gold)}
 .hub-scores{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:5;font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.9vw,10px);color:var(--gold);background:rgba(20,20,58,.8);border:2px solid var(--gold);border-radius:20px;padding:8px 12px;cursor:pointer}
 #screen-title.intro .hub-scores{opacity:0;pointer-events:none}
-#screen-title.intro .hub-player{opacity:0;pointer-events:none}
+#screen-title.intro .hub-left{opacity:0;pointer-events:none}
+#screen-title > .hub-left:not(#x),#screen-title > .hub-scores:not(#x){position:absolute;z-index:5}
+.hub-left{top:calc(10px + env(safe-area-inset-top));left:10px;display:flex;gap:8px;align-items:center;max-width:calc(100vw - 150px)}
+.hub-home{flex:0 0 auto;font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.9vw,10px);color:#4ad8ff;background:rgba(20,20,58,.8);border:2px solid #4ad8ff;border-radius:20px;padding:8px 12px;text-decoration:none;white-space:nowrap}
+@media (max-width:460px){.hub-home .w,.hub-scores .w{display:none}}
 #players{position:fixed;inset:0;z-index:62;background:rgba(5,5,20,.9);display:none;align-items:center;justify-content:center;padding:10px;overflow:auto}
 #players.on{display:flex;animation:dzin .35s ease-out}
 #players .dz{width:min(460px,100%)}
@@ -488,8 +492,8 @@ body.playing #mus-vol{display:none}
 <div id="intro"><canvas id="intro-cv"></canvas><button id="intro-go" onclick="introGo()"><span class="heb">בֵּית בִּנְיָן</span>▶ TAP TO START</button><button id="intro-skip" onclick="introEnd()">SKIP ▶</button></div>
 <div class="screen active" id="screen-title">
   <canvas id="title-moon"></canvas>
-  <button class="hub-player" id="hub-player" onclick="openPlayers()"></button>
-  <button class="hub-scores" onclick="if(window.AW)AW.board('betbuilder',{close:'✕ CLOSE'})">🏆 SCORES</button>
+  <div class="hub-left"><a class="hub-home" href="/" title="All the Alef Wars games">◀ <span class="w">ALL </span>GAMES</a><button class="hub-player" id="hub-player" onclick="openPlayers()"></button></div>
+  <button class="hub-scores" onclick="if(window.AW)AW.board('betbuilder',{close:'✕ CLOSE'})">🏆<span class="w"> SCORES</span></button>
   <div class="hub-top"><div class="t-eye">Mach Shai presents:</div><div class="t-logo hub-logo">BET BUILDER</div><div class="hub-names"><div class="t-heb heb hub-heb">בֵּית בִּנְיָן</div><div class="hub-en">BET BINYAN</div></div></div>
   <div class="hub-city"><canvas id="city-hub" onclick="openExplore()"></canvas><button id="hub-explore" class="hub-explore" onclick="openExplore()">🔭 EXPLORE</button><div id="hub-hero" class="hub-hero bina"><img alt="Bina"></div></div>
   <div class="hub-town" id="hub-town"></div>
