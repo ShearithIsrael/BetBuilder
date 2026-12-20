@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Bet Binyan – Verb Builder</title>
+<script src="/aw-players.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Cinzel+Decorative:wght@700&family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@500;700;900&family=Noto+Serif+Hebrew:wght@500;700;900&family=Secular+One&display=swap');
 :root{--bg:#07071a;--gold:#f5c842;--gold2:#c09020;--blue:#4a9eff;--green:#3de89a;--red:#ff4f4f;--purple:#c084fc;--cream:#fdf0d0;--dim:#4a5070;--panel:#0d0d2e;--line:#2a2a60}
@@ -190,6 +191,8 @@ button{font:inherit;color:inherit}
 @keyframes binabob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-3px)}}
 .hub-player{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;z-index:5;font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.9vw,10px);color:var(--cream);background:rgba(20,20,58,.8);border:2px solid var(--line);border-radius:20px;padding:8px 12px;cursor:pointer;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hub-player:hover{border-color:var(--gold)}
+.hub-scores{position:absolute;top:calc(10px + env(safe-area-inset-top));right:10px;z-index:5;font-family:'Press Start 2P',monospace;font-size:clamp(7px,1.9vw,10px);color:var(--gold);background:rgba(20,20,58,.8);border:2px solid var(--gold);border-radius:20px;padding:8px 12px;cursor:pointer}
+#screen-title.intro .hub-scores{opacity:0;pointer-events:none}
 #screen-title.intro .hub-player{opacity:0;pointer-events:none}
 #players{position:fixed;inset:0;z-index:62;background:rgba(5,5,20,.9);display:none;align-items:center;justify-content:center;padding:10px;overflow:auto}
 #players.on{display:flex;animation:dzin .35s ease-out}
@@ -486,6 +489,7 @@ body.playing #mus-vol{display:none}
 <div class="screen active" id="screen-title">
   <canvas id="title-moon"></canvas>
   <button class="hub-player" id="hub-player" onclick="openPlayers()"></button>
+  <button class="hub-scores" onclick="if(window.AW)AW.board('betbuilder',{close:'✕ CLOSE'})">🏆 SCORES</button>
   <div class="hub-top"><div class="t-eye">Mach Shai presents:</div><div class="t-logo hub-logo">BET BUILDER</div><div class="hub-names"><div class="t-heb heb hub-heb">בֵּית בִּנְיָן</div><div class="hub-en">BET BINYAN</div></div></div>
   <div class="hub-city"><canvas id="city-hub" onclick="openExplore()"></canvas><button id="hub-explore" class="hub-explore" onclick="openExplore()">🔭 EXPLORE</button><div id="hub-hero" class="hub-hero bina"><img alt="Bina"></div></div>
   <div class="hub-town" id="hub-town"></div>
@@ -572,6 +576,7 @@ body.playing #mus-vol{display:none}
     <div class="e-btns">
       <button class="btn-dim" onclick="homeAfter()">🌙 MY SHTETL</button>
       <button class="btn-dim" onclick="startRound()">↺ AGAIN</button>
+      <button class="btn-dim" onclick="if(window.AW)AW.board('betbuilder',{me:bbRun(),close:'✕ CLOSE'})">🏆 SCORES</button>
       <button class="btn-gold" id="e-next" onclick="nextLevel()">NEXT LEVEL ▶</button>
     </div>
   </div>
@@ -820,7 +825,25 @@ function startRound(){
 function nextLevel(){ CFG.level = Math.min(LEVELS.length, CFG.level + 1); save('betbinyan-cfg', CFG); startRound(); }
 // ── the opening page: your town ──
 // ── WHO'S PLAYING? ──
-function savePlayers(){ try { localStorage.setItem('betbinyan-players', JSON.stringify(PLAYERS)); } catch(e) {} }
+function savePlayers(){ try { localStorage.setItem('betbinyan-players', JSON.stringify(PLAYERS)); } catch(e) {}
+  var c = curPlayer(); if (window.AW && c && c.name && AW.cleanName(c.name)) AW.choose(c.name); }   // picking a builder here picks them in every Alef Wars game
+// the player picked on alefwars.com (or in another game) builds their own town here
+function sameName(a, b){ return !!window.AW && AW.cleanName(a).toLowerCase() === AW.cleanName(b).toLowerCase(); }
+function bbSyncFromAW(){
+  var a = window.AW && AW.player(); if (!a) return;
+  var c = curPlayer(); if (c && c.name && sameName(c.name, a.name)) return;
+  var m = PLAYERS.list.filter(function(q){ return q.name && sameName(q.name, a.name); })[0];
+  if (!m && PLAYERS.list.length === 1 && !PLAYERS.list[0].name) { PLAYERS.list[0].name = a.name; PLAYERS.asked = true; savePlayers(); playerChip(); return; }   // the first, unnamed builder becomes them
+  if (!m) { m = { id: 'p' + Date.now().toString(36), name: a.name }; PLAYERS.list.push(m); }
+  PLAYERS.asked = true; usePlayer(m.id);
+}
+// SCORE BOARD: 100 points for every star (each level's best), one line per player, posted after every level
+function bbRun(){ var a = window.AW && AW.player(); return a ? 'bb' + a.id.replace(/[^a-z0-9]/g, '') : ''; }
+function bbPost(){
+  if (!window.AW || !AW.player()) return;
+  var stars = 0, top = 0; for (var k in BEST) { stars += +BEST[k] || 0; if (BEST[k]) top = Math.max(top, +k); }
+  AW.post('betbuilder', { score: stars * 100, level: 'Level ' + top, detail: playerSummary(PLAYERS.cur).toLowerCase(), run: bbRun() });
+}
 function curPlayer(){ for (var i = 0; i < PLAYERS.list.length; i++) if (PLAYERS.list[i].id === PLAYERS.cur) return PLAYERS.list[i]; return PLAYERS.list[0]; }
 function playerChip(){ var b = document.getElementById('hub-player'); if (b) b.textContent = '👤 ' + (curPlayer().name || 'PLAYER') + ' ▾'; }
 function playerSummary(id){   // "4 OF 18 BUILDINGS" for a player, read straight from their save
@@ -871,7 +894,8 @@ function openPlayers(first){
   draw(); el.classList.add('on');
   if (first) setTimeout(function(){ var i = document.getElementById('pl-name'); if (i) i.focus(); }, 400);
 }
-function playersFirst(){ if (!PLAYERS.asked && !curPlayer().name) openPlayers(true); }   // the first time, ask the player's name
+function playersFirst(){ bbSyncFromAW(); if (!PLAYERS.asked && !curPlayer().name) openPlayers(true); }
+if (window.AW) { AW.onChange(function(){ bbSyncFromAW(); }); setTimeout(bbSyncFromAW, 0); }   // the first time, ask the player's name
 function renderHub(){
   playerChip();
   renderBuilder();
@@ -1136,7 +1160,7 @@ function nextQ(){
 function endRound(){
   killRec();
   var n = R.qs.length, sc = R.score, stars = sc >= n - 1 ? 3 : sc >= Math.ceil(n * .7) ? 2 : 1, li = LEVELS[CFG.level - 1].b, B = BUILDINGS[li];
-  BEST[CFG.level] = Math.max(BEST[CFG.level] || 0, stars); save('betbinyan-best', BEST);
+  BEST[CFG.level] = Math.max(BEST[CFG.level] || 0, stars); save('betbinyan-best', BEST); try { bbPost(); } catch(e) {}
   var Lv = LEVELS[CFG.level - 1], W = WORLDS[Lv.w], city = cityBuilt(W.id), isNew = city.indexOf(li) < 0; if (isNew) { city.push(li); citySave(W.id, city); }
   var worldDone = Lv.k === 6 && city.length >= 6, nextW = WORLDS[Lv.w + 1];
   document.getElementById('e-title').textContent = isNew ? '🏗️ NEW BUILDING!' : '🏗️ BUILDING COMPLETE!';
