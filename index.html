@@ -742,7 +742,7 @@ function go(id){
   document.body.classList.toggle('playing', id === 'screen-play');
   if (id === 'screen-title') renderHub();
   if (typeof musicFor === 'function') { musicFor(id); musVol(); }
-  if (id !== 'screen-play' && typeof micOff === 'function' && MIC.on) micOff();
+  if (id !== 'screen-play' && typeof micOff === 'function' && (MIC.on || rec)) micOff();   // level over: mic off, normal sound
   if (id !== 'screen-end') { var ea = document.getElementById('e-after'); if (ea) ea.classList.remove('on'); }   // the end screen's buttons go away with it
   if (id !== 'screen-play') { killRec(); }
 }
@@ -3779,7 +3779,7 @@ function micOff(){
   MIC.on = false; MIC.buf = ''; MIC.held = false; MIC.talk = false;
   if (DICT) { try { DICT.stop().catch(function(){}); } catch(e) {} }
   var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
-  audioMode(false); micUI();
+  audioMode(false); micUI(); boostVol();
 }
 function listen(){   // the 🎤 button: on / off — it only turns the mic on or off, it never moves to another question
   clearTimeout(MIC.adv);   // a tap on the mic cancels a pending automatic "next question"
@@ -3789,7 +3789,7 @@ function listen(){   // the 🎤 button: on / off — it only turns the mic on o
   if (DICT) { MIC.mode = 'dict'; dictStart(DICT_LANG ? HE_LANGS.indexOf(DICT_LANG) : 0); }
   else if (SR) { MIC.mode = 'native'; nativeStart(); }
   else { MIC.on = false; micMsg('This browser can\'t listen. Try Chrome — or tap 🔊 to hear it.'); }
-  micUI();
+  micUI(); boostVol();
 }
 function dictStart(i){
   DICT.start({ language: HE_LANGS[i] }).then(function(){ DICT_LANG = HE_LANGS[i]; }).catch(function(err){
@@ -3955,13 +3955,18 @@ var MUS = MUS_MENU, MUSIC_LVL = load('betbinyan-musvol', 0.5), MUS_ON = load('be
 // iPhone/iPad ignore an audio player's volume, so the songs play through one Web Audio volume knob instead
 var MUS_G = null;
 var BOOST = null;   // phones: everything goes through one louder output (with a limiter so it doesn't crackle)
+// Call mode only boosts while the mic is really on (it's quiet then); the rest of the time the sound goes straight out, untouched.
+var BOOST_LIM = null, BOOST_ON = null;
 function boostOut(){ var c = AC(); if (!IS_TOUCH) return c.destination; if (BOOST) return BOOST;
-  try { var comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = .003; comp.release.value = .2; comp.connect(c.destination);
-    var b = c.createGain(); b.connect(comp); BOOST = b; boostVol();
+  try { var comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = .003; comp.release.value = .2;
+    var trim = c.createGain(); trim.gain.value = 0.85; comp.connect(trim); trim.connect(c.destination);   // headroom: the limiter alone still let loud starts go over and crackle
+    var b = c.createGain(); BOOST_LIM = comp; BOOST = b; boostVol();
     if (!voiceAudio) voiceAudio = new Audio(); c.createMediaElementSource(voiceAudio).connect(b);   // Hila's voice too
   } catch(e) { if (!BOOST) return c.destination; }
   return BOOST; }
-function boostVol(){ if (BOOST) try { BOOST.gain.value = CALL ? CALL_BOOST : 1; } catch(e) {} }
+function boostVol(){ if (!BOOST) return; var on = callOn() && MIC.on; if (on === BOOST_ON) return; BOOST_ON = on;
+  try { BOOST.disconnect(); } catch(e) {}
+  try { BOOST.gain.value = on ? CALL_BOOST : 1; BOOST.connect(on ? BOOST_LIM : AC().destination); } catch(e) { try { BOOST.connect(AC().destination); } catch(x) {} } }
 function musGraph(){
   if (MUS_G) return MUS_G;
   try { var c = AC(), g = c.createGain(); g.connect(boostOut());
@@ -3988,7 +3993,9 @@ function toggleMusic(){ MUS_ON = !MUS_ON; save('betbinyan-muson', MUS_ON); if (M
 document.getElementById('mus-range').value = Math.round(MUSIC_LVL * 100); setMusicLevel(MUSIC_LVL);
 document.addEventListener('pointerdown', function once(){ musGraph(); startMusic(); document.removeEventListener('pointerdown', once, true); }, true);   // the volume knob is built inside the first tap, which iOS requires
 document.addEventListener('touchend', function(){ if (_ac && _ac.state !== 'running') try { _ac.resume(); } catch(e) {} }, true);   // iOS pauses Web Audio after a call or the lock screen; the next tap wakes it
-var _ac = null; function AC(){ if (!_ac) _ac = new (window.AudioContext || window.webkitAudioContext)(); if (_ac.state !== 'running' && _ac.state !== 'closed') { try { var pr = _ac.resume(); if (pr && pr.catch) pr.catch(function(){}); } catch(e) {} } return _ac; }
+var _ac = null; function AC(){ if (!_ac) { var K = window.AudioContext || window.webkitAudioContext;
+  if (IS_TOUCH) { try { _ac = new K({ latencyHint: 'playback' }); } catch(e) {} }   // iPad/iPhone: a bigger sound buffer, so a slower tablet doesn't pop and crackle
+  if (!_ac) _ac = new K(); } if (_ac.state !== 'running' && _ac.state !== 'closed') { try { var pr = _ac.resume(); if (pr && pr.catch) pr.catch(function(){}); } catch(e) {} } return _ac; }
 function tone(f, t0, d, type, vol){ try { var c = AC(), o = c.createOscillator(), g = c.createGain(); o.type = type || 'square'; o.frequency.value = f;
   g.gain.setValueAtTime(vol || .08, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + d); o.connect(g); g.connect(boostOut()); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + d + .02); } catch(e) {} }
 function sfxTick(){ tone(880, 0, .08, 'square', .05); }
