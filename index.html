@@ -3724,7 +3724,7 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
 var IS_TOUCH = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // CALL MODE (phones and tablets, a test): like a phone call, the mic stays open while Hila talks — no beeps, nothing cut off.
 // What the mic hears while she talks is thrown away, and the sound is boosted because a phone plays quietly while its mic is open.
-var CALL = IS_TOUCH && load('bb-callmode', true), CALL_BOOST = 2.5;
+var CALL = IS_TOUCH && load('bb-callmode', true), CALL_BOOST = 1.5;
 function callOn(){ return CALL && MIC.mode === 'native'; }
 function callChip(){ return IS_TOUCH ? '<button class="call-chip" id="call-chip" onclick="toggleCall()">' + callChipText() + '</button>' : ''; }
 function callChipText(){ return CALL ? '📞 CALL MODE: ON' : '📞 CALL MODE: OFF'; }
