@@ -849,6 +849,10 @@ function bbPost(){
   var stars = 0, top = 0; for (var k in BEST) { stars += +BEST[k] || 0; if (BEST[k]) top = Math.max(top, +k); }
   AW.post('betbuilder', { score: stars * 100, level: 'Level ' + top, detail: playerSummary(PLAYERS.cur).toLowerCase(), run: bbRun() });
 }
+// play log: one line in the sheet for every round, finished or not (score = right on the first try)
+if (window.AW && AW.track) AW.track('betbuilder', function(){
+  var a = document.querySelector('.screen.active');
+  return { on: !!a && a.id === 'screen-play' && R.qs.length > 0, id: R, score: R.score, level: 'Level ' + CFG.level, detail: R.score + ' of ' + R.qs.length + ' right first try' }; });
 function curPlayer(){ for (var i = 0; i < PLAYERS.list.length; i++) if (PLAYERS.list[i].id === PLAYERS.cur) return PLAYERS.list[i]; return PLAYERS.list[0]; }
 function playerChip(){ var b = document.getElementById('hub-player'); if (b) b.textContent = '👤 ' + (curPlayer().name || 'PLAYER') + ' ▾'; }
 function playerSummary(id){   // "4 OF 18 BUILDINGS" for a player, read straight from their save
