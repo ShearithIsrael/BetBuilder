@@ -3788,11 +3788,13 @@ function micRelease(){
   setTimeout(function(){
     if (!MIC.held || id !== MIC.holdId) return;   // the game started talking again
     MIC.held = false; if (!MIC.on) return;
+    if (IS_TOUCH && R.q && R.q.done) return;   // word finished: the next one opens the mic. Opening it now and again a second later is too much for an iPad
     MIC.buf = ''; MIC.phraseOpen = false; MIC.dropPhrase = false; MIC.skipFinal = 0; MIC.mute = Date.now() + 300;
     if (MIC.mode === 'dict' && DICT) dictStart(DICT_LANG ? HE_LANGS.indexOf(DICT_LANG) : 0); else if (SR && !rec) nativeStart();
   }, 120);
 }
 function micOff(){
+  clearTimeout(MIC.watch); clearTimeout(MIC.restarting);
   if (MIC.on || rec) soundStale();
   MIC.on = false; MIC.buf = ''; MIC.held = false; MIC.talk = false;
   if (DICT) { try { DICT.stop().catch(function(){}); } catch(e) {} }
@@ -3802,7 +3804,7 @@ function micOff(){
 function listen(){   // the 🎤 button: on / off — it only turns the mic on or off, it never moves to another question
   clearTimeout(MIC.adv);   // a tap on the mic cancels a pending automatic "next question"
   if (MIC.on) { micOff(); micMsg('🎤 Mic off — tap to listen again'); return; }
-  MIC.on = true; MIC.buf = ''; MIC.fails = 0; MIC.skipFinal = 0; stopVoice();
+  MIC.on = true; MIC.buf = ''; MIC.fails = 0; MIC.opened = false; MIC.skipFinal = 0; stopVoice();
   MIC.mute = Date.now() + 700; MIC.dropPhrase = !!MIC.phraseOpen;   // don't catch the end of the game's own voice (e.g. right after HEAR IT)
   if (DICT) { MIC.mode = 'dict'; dictStart(DICT_LANG ? HE_LANGS.indexOf(DICT_LANG) : 0); }
   else if (SR) { MIC.mode = 'native'; nativeStart(); }
@@ -3822,6 +3824,13 @@ function dictStart(i){
     else micMsg('The microphone had a hiccup — tap 🎤 to try again.');
   });
 }
+// iPad/iPhone: a mic that was working can be refused, or never open, when it comes back for the next word. Try again before giving up.
+function micRetry(r){
+  if (rec !== r) return; rec = null; clearTimeout(MIC.watch); r.onresult = r.onend = r.onerror = r.onstart = null; try { r.abort(); } catch(e) {}
+  if (++MIC.fails >= 4) { micOff(); micMsg('🎤 The microphone stopped — tap it to listen again'); return; }
+  audioMode(false); clearTimeout(MIC.restarting);
+  MIC.restarting = setTimeout(function(){ if (MIC.on && !rec && !MIC.held) nativeStart(); }, 500 * MIC.fails);
+}
 function nativeStart(){
   audioMode(true); boostVol(); var r = new SR(); rec = r;
   r.lang = 'he-IL'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5;
@@ -3831,11 +3840,14 @@ function nativeStart(){
       MIC.phraseOpen = !ev.results[i].isFinal && !!String(alts[0] || '').trim();
       micHeard(alts, ev.results[i].isFinal);
     } };
+  if (IS_TOUCH) { r.onstart = function(){ MIC.opened = true; clearTimeout(MIC.watch); };
+    clearTimeout(MIC.watch); if (MIC.opened) MIC.watch = setTimeout(function(){ micRetry(r); }, 3000); }   // not the first time: the permission question may be on the screen
   r.onerror = function(e){ if (rec !== r) return;
+    if (IS_TOUCH && MIC.opened && (e.error === 'not-allowed' || e.error === 'service-not-allowed')) { micRetry(r); return; }
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micOff(); micMsg('🎤 Please allow the microphone (click the 🔒 next to the web address).'); }
     else if (e.error === 'network' || e.error === 'audio-capture') { MIC.fails++; if (MIC.fails >= 4) { micOff(); micMsg(e.error === 'network' ? 'The speech service can\'t be reached — check the internet, then tap 🎤.' : 'No microphone found — check it is plugged in, then tap 🎤.'); } } };
   r.onend = function(){ if (rec !== r) return; rec = null; if (MIC.on) { clearTimeout(MIC.restarting); MIC.restarting = setTimeout(function(){ if (MIC.on && !rec) { try { nativeStart(); } catch(e) {} } }, 250); } };
-  try { r.start(); } catch(e) {}
+  try { r.start(); } catch(e) { if (IS_TOUCH) micRetry(r); }
 }
 // Latin letters: sometimes the recognizer writes the Hebrew sounds in English letters ("katavti").
 // Compare the sounds (consonants and vowels) with the word, exactly, so a different form doesn't pass.
@@ -3875,7 +3887,7 @@ function latinMatches(q, texts){
 function micNewQuestion(){
   MIC.buf = ''; MIC.skipFinal = 0; MIC.qStart = Date.now();
   if (!MIC.on) return;
-  if (callOn() && rec) { if (MIC.phraseOpen) MIC.dropPhrase = true; }   // call mode: no restart (no beep); drop the sentence still being heard
+  if ((IS_TOUCH || callOn()) && rec) { if (MIC.phraseOpen) MIC.dropPhrase = true; }   // tablets and call mode: already listening, so no restart (no beep); drop the sentence still being heard
   else if (MIC.mode === 'native') { var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
     clearTimeout(MIC.restarting); MIC.restarting = setTimeout(function(){ if (MIC.on && !rec) { try { nativeStart(); } catch(e) {} } }, 200); }
   else if (MIC.phraseOpen) MIC.dropPhrase = true;
