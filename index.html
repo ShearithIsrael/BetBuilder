@@ -4002,7 +4002,7 @@ function tabletSong(el){
       var t = AC().currentTime; o.at = (t - o.t0) % o.buf.duration;
       try { o.g.gain.setValueAtTime(1, t); o.g.gain.linearRampToValueAtTime(0, t + .03); n.stop(t + .04); } catch(e) {} },   // a tiny fade, so stopping doesn't click
     addEventListener: function(k, f){ if (k === 'ended') o.ended = f; },
-    get playing(){ return !!o.src; }, get currentTime(){ return o.at; }, set currentTime(v){ o.at = v; }, get volume(){ return 1; }, set volume(v){}
+    get playing(){ return !!o.src; }, get paused(){ return !o.want; }, get currentTime(){ return o.at; }, set currentTime(v){ o.at = v; }, get volume(){ return 1; }, set volume(v){}
   };
 }
 if (IS_TOUCH) { MUS_MENU = tabletSong(MUS_MENU); MUS_L1 = tabletSong(MUS_L1); MUS_L3 = tabletSong(MUS_L3); MUS_WIN = tabletSong(MUS_WIN); MUS = MUS_MENU; }
