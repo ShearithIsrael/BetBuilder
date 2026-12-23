@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Bet Binyan – Verb Builder</title>
 <script src="/aw-players.js"></script>
+<script>if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.documentElement.classList.add('touch');</script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Cinzel+Decorative:wght@700&family=Frank+Ruhl+Libre:wght@500;700;900&family=Heebo:wght@500;700;900&family=Noto+Serif+Hebrew:wght@500;700;900&family=Secular+One&display=swap');
 :root{--bg:#07071a;--gold:#f5c842;--gold2:#c09020;--blue:#4a9eff;--green:#3de89a;--red:#ff4f4f;--purple:#c084fc;--cream:#fdf0d0;--dim:#4a5070;--panel:#0d0d2e;--line:#2a2a60}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:'VT323',monospace;color:var(--cream)}
 button{font:inherit;color:inherit}
-.stars{position:fixed;inset:0;z-index:0;pointer-events:none;background:
+.stars{position:fixed;top:0;right:0;bottom:0;left:0;z-index:0;pointer-events:none;background:
  linear-gradient(#fff,#fff) 5% 8%/2px 2px no-repeat,linear-gradient(#fff,#fff) 14% 55%/2px 2px no-repeat,
  linear-gradient(#ffd,#ffd) 22% 25%/3px 3px no-repeat,linear-gradient(#fff,#fff) 32% 72%/2px 2px no-repeat,
  linear-gradient(#fff,#fff) 44% 15%/2px 2px no-repeat,linear-gradient(#fff,#fff) 58% 42%/2px 2px no-repeat,
  linear-gradient(#ffd,#ffd) 70% 68%/3px 3px no-repeat,linear-gradient(#fff,#fff) 80% 20%/2px 2px no-repeat,
  linear-gradient(#fff,#fff) 90% 55%/2px 2px no-repeat,linear-gradient(#adf,#adf) 38% 48%/2px 2px no-repeat,
  linear-gradient(#fff,#fff) 64% 88%/2px 2px no-repeat,linear-gradient(#fff,#fff) 9% 90%/2px 2px no-repeat,var(--bg)}
-.screen{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;padding:12px 16px}
+.screen{position:absolute;top:0;right:0;bottom:0;left:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s;padding:12px 16px}
 .screen.active{opacity:1;pointer-events:all}
 .screen:not(.active) *{pointer-events:none!important}   /* a hidden screen's buttons (e.g. the end screen's) must never catch taps meant for the screen on top */
 .px{font-family:'Press Start 2P',monospace}
@@ -92,7 +93,7 @@ button{font:inherit;color:inherit}
 .brick.gold{background:linear-gradient(180deg,#ffe680,#d8a020)}
 .tower .roof{width:0;height:0;border-left:clamp(60px,18vw,110px) solid transparent;border-right:clamp(60px,18vw,110px) solid transparent;border-bottom:clamp(22px,4vh,36px) solid #c0392b;animation:drop .6s ease}
 .scene.shake{animation:shake .45s ease}
-.zap{position:absolute;inset:0;pointer-events:none;background:rgba(255,40,40,.25);opacity:0;transition:opacity .15s}
+.zap{position:absolute;top:0;right:0;bottom:0;left:0;pointer-events:none;background:rgba(255,40,40,.25);opacity:0;transition:opacity .15s}
 .zap.on{opacity:1}
 .card{width:min(640px,calc(100% - 20px));margin:10px auto 0;padding:clamp(10px,2vh,18px) 14px;border:1px solid var(--line);border-radius:10px;background:rgba(13,13,46,.82);display:flex;flex-direction:column;align-items:center;gap:clamp(4px,1vh,8px);text-align:center}
 .q-ask{font-family:'Press Start 2P',monospace;font-size:clamp(7px,2vw,11px);color:var(--blue);line-height:1.6;display:flex;align-items:center;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -200,7 +201,7 @@ button{font:inherit;color:inherit}
 #screen-title .hub-player{font-size:clamp(8px,2.1vw,11px);letter-spacing:.5px;color:#fdf0d0;background:rgba(13,13,46,.9);border:2px solid #3de89a;border-radius:18px;padding:7px 12px;box-shadow:0 0 12px rgba(61,232,154,.3)}
 #screen-title .hub-scores{font-size:clamp(8px,2.1vw,11px);letter-spacing:.5px;background:rgba(13,13,46,.9);border-radius:18px;padding:7px 12px;box-shadow:0 0 12px rgba(245,200,66,.3)}
 @media (max-width:460px){.hub-home .w,.hub-scores .w{display:none}}
-#players{position:fixed;inset:0;z-index:62;background:rgba(5,5,20,.9);display:none;align-items:center;justify-content:center;padding:10px;overflow:auto}
+#players{position:fixed;top:0;right:0;bottom:0;left:0;z-index:62;background:rgba(5,5,20,.9);display:none;align-items:center;justify-content:center;padding:10px;overflow:auto}
 #players.on{display:flex;animation:dzin .35s ease-out}
 #players .dz{width:min(460px,100%)}
 .pl-list{display:flex;flex-direction:column;gap:8px;margin:10px 0}
@@ -314,7 +315,7 @@ button{font:inherit;color:inherit}
 #screen-play .card{background:rgba(13,13,46,.62);border-color:rgba(74,74,128,.7)}
 #screen-play .ans{background:rgba(20,20,58,.72)}
 #screen-play .hud{background:rgba(7,7,26,.7)}
-#screen-play #site{position:absolute;inset:0;width:100%;height:100%}
+#screen-play #site{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 .fly-brick{position:absolute;z-index:3;pointer-events:none;transform-origin:50% 50%;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
 #screen-play .scene .hero{position:absolute;left:max(2%,8px);bottom:4%;height:86%;width:min(26%,160px);z-index:2}
 #screen-play.chartmode .scene{height:clamp(130px,24vh,240px)}
@@ -368,13 +369,13 @@ button{font:inherit;color:inherit}
 #screen-title,#screen-end,#screen-lib{padding-bottom:56px}
 body.playing #mus-vol{display:none}
 /* ── opening title animation ── */
-#intro{position:fixed;inset:0;z-index:90;background:#000;transition:opacity .6s}
-#intro canvas{position:absolute;inset:0;width:100%;height:100%}
+#intro{position:fixed;top:0;right:0;bottom:0;left:0;z-index:90;background:#000;transition:opacity .6s}
+#intro canvas{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%}
 #intro.fade{opacity:0;pointer-events:none}
 /* the start button: a swirling purple warp */
 #intro-go{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px;font-family:'Press Start 2P',monospace;font-size:clamp(11px,3vw,16px);color:#fff;text-shadow:0 0 6px #ff4fe0,0 2px 0 #2a0055;background:linear-gradient(120deg,#1a0040,#6a1bff,#ff2bd6,#3a0ca3,#00d9ff,#9d4edd,#ff2bd6,#1a0040);background-size:400% 400%;border:2px solid rgba(255,255,255,.45);border-radius:14px;padding:20px 30px;cursor:pointer;overflow:hidden;isolation:isolate;animation:warpbg 3.5s linear infinite,warpglow 1.6s ease-in-out infinite;z-index:2}
 #intro-go::before{content:'';position:absolute;left:50%;top:50%;width:300%;aspect-ratio:1;transform:translate(-50%,-50%);background:conic-gradient(from 0deg,transparent 0 8%,rgba(255,255,255,.55) 10%,transparent 13% 30%,rgba(0,229,255,.6) 33%,transparent 37% 52%,rgba(255,79,224,.65) 55%,transparent 59% 74%,rgba(190,120,255,.6) 77%,transparent 81%);animation:warpspin 2.4s linear infinite;mix-blend-mode:screen;z-index:-1;pointer-events:none}
-#intro-go::after{content:'';position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 10px,rgba(255,255,255,.18) 11px 12px,transparent 13px 22px);animation:warpzoom 1.2s linear infinite;mix-blend-mode:overlay;z-index:-1;pointer-events:none}
+#intro-go::after{content:'';position:absolute;top:0;right:0;bottom:0;left:0;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 10px,rgba(255,255,255,.18) 11px 12px,transparent 13px 22px);animation:warpzoom 1.2s linear infinite;mix-blend-mode:overlay;z-index:-1;pointer-events:none}
 #intro-go:hover{border-color:#fff}
 #intro-go .heb{font-family:'Secular One','Noto Serif Hebrew',serif;font-size:2.5em;font-weight:400;line-height:1.15;color:#fff;text-shadow:0 0 8px #ff6bf0,0 0 20px #a855ff,0 0 34px #6a1bff,0 3px 0 #2a0055}
 @keyframes warpbg{0%{background-position:0% 50%}100%{background-position:400% 50%}}
@@ -413,7 +414,7 @@ body.playing #mus-vol{display:none}
 #mus-vol input{width:clamp(60px,16vw,100px);accent-color:var(--gold);margin:0;cursor:pointer}
 #mus-vol button{background:transparent;border:none;cursor:pointer;font-size:15px}
 /* ── the Design step: after a level, pick a style and colors for the new building ── */
-#design{position:fixed;inset:0;z-index:60;background:rgba(5,5,20,.9);display:none;align-items:center;justify-content:center;padding:10px;overflow:auto}
+#design{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:rgba(5,5,20,.9);display:none;align-items:center;justify-content:center;padding:10px;overflow:auto}
 #design.on{display:flex;animation:dzin .35s ease-out}
 #design.on.hold{opacity:0;animation:none;pointer-events:none}
 #design.on.soft{animation:none;transition:opacity .45s}   /* after a level: a plain fade, so the pyramid stays exactly where the zoom left it */
@@ -440,9 +441,9 @@ body.playing #mus-vol{display:none}
 @keyframes exPulse{0%,100%{box-shadow:0 0 8px rgba(245,200,66,.4)}50%{box-shadow:0 0 20px rgba(245,200,66,.85)}}
 #city-hub{cursor:zoom-in}
 #screen-title.intro .hub-explore{opacity:0;pointer-events:none}
-#explore{position:fixed;inset:0;z-index:70;display:none;background:radial-gradient(ellipse at 50% 40%,#1b1b44,#05050f 75%);touch-action:none;user-select:none;-webkit-user-select:none}
+#explore{position:fixed;top:0;right:0;bottom:0;left:0;z-index:70;display:none;background:radial-gradient(ellipse at 50% 40%,#1b1b44,#05050f 75%);touch-action:none;user-select:none;-webkit-user-select:none}
 #explore.on{display:block;animation:dzin .35s ease-out}
-#ex-cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+#ex-cv{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;display:block;cursor:pointer}
 .ex-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:center;gap:10px;padding:10px 60px;pointer-events:none}
 .ex-title{font-family:'Press Start 2P',monospace;font-size:clamp(8px,2.2vw,12px);color:#f5c842;text-shadow:0 2px 0 #000;text-align:center;line-height:1.6}
 .ex-title .heb{font-family:'Noto Serif Hebrew','Frank Ruhl Libre',serif;font-size:1.7em;font-weight:900}
@@ -484,6 +485,20 @@ body.playing #mus-vol{display:none}
 #tk-star{position:absolute;left:44px;top:-10px;font-size:40px;opacity:0;pointer-events:none}
 #tk-star.pop{animation:tkpop 1s ease-out}
 @keyframes tkpop{0%{opacity:0;transform:scale(.3) translateY(20px)}30%{opacity:1;transform:scale(1.3) translateY(-10px)}100%{opacity:0;transform:scale(1) translateY(-60px)}}
+
+/* ── iPad / iPhone only (html.touch) ── */
+html.touch{-webkit-text-size-adjust:100%;touch-action:manipulation}   /* no accidental double-tap zoom that leaves the page off-screen */
+@media (min-width:600px){
+  html.touch #screen-title{padding-top:54px}   /* the title sits below the top buttons, not under them */
+}
+@media (min-width:700px) and (max-height:860px){   /* iPad held sideways: the whole opening page on one screen */
+  html.touch #screen-title{padding-top:6px;padding-bottom:4px;gap:4px}
+  html.touch .hub-logo{font-size:clamp(30px,6.4vh,46px)!important}
+  html.touch .hub-names{font-size:20px;margin-top:0}
+  html.touch #screen-title .hub-city{height:clamp(130px,23vh,210px)}
+  html.touch #screen-title .hub-go{padding-top:9px;padding-bottom:9px}
+  html.touch #screen-title .t-links{margin-top:0}
+}
 </style>
 </head>
 <body>
@@ -742,7 +757,7 @@ function go(id){
   document.body.classList.toggle('playing', id === 'screen-play');
   if (id === 'screen-title') renderHub();
   if (typeof musicFor === 'function') { musicFor(id); musVol(); }
-  if (id !== 'screen-play' && typeof micOff === 'function' && (MIC.on || rec)) micOff();   // level over: mic off, normal sound
+  if (id !== 'screen-play' && typeof micOff === 'function' && (IS_TOUCH || MIC.on || rec)) micOff();   // level over: mic off, normal sound
   if (id !== 'screen-end') { var ea = document.getElementById('e-after'); if (ea) ea.classList.remove('on'); }   // the end screen's buttons go away with it
   if (id !== 'screen-play') { killRec(); }
 }
@@ -968,6 +983,7 @@ function heWord(w, cls){ return '<span class="heb ' + (cls || '') + '">' + w + '
 function askHTML(text){ return '<span>' + text + '</span><button onclick="readQ()" title="Hear it again">🔊</button>'; }
 
 function showQ(){
+  if (IS_TOUCH && !isMicAct()) micOff();   // a level without reading never keeps the mic or its sound mode
   killRec(); stopVoice(); micNewQuestion();
   var q = R.q = R.qs[R.i]; q.tries = 0; q.done = false; document.getElementById('play-bottom').scrollTop = 0;
   hud(); fb('');
@@ -3723,12 +3739,12 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
 // Safari lets a page say which mode it wants, so switch to playback the moment the mic closes and wait a beat before talking.
 var IS_TOUCH = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // CALL MODE (phones and tablets, a test): like a phone call, the mic stays open while Hila talks — no beeps, nothing cut off.
-// What the mic hears while she talks is thrown away, and the sound is boosted because a phone plays quietly while its mic is open.
-var CALL = IS_TOUCH && load('bb-callmode', true), CALL_BOOST = 1.5;
+// What the mic hears while she talks is thrown away.
+var CALL = IS_TOUCH && load('bb-callmode', true);
 function callOn(){ return CALL && MIC.mode === 'native'; }
 function callChip(){ return IS_TOUCH ? '<button class="call-chip" id="call-chip" onclick="toggleCall()">' + callChipText() + '</button>' : ''; }
 function callChipText(){ return CALL ? '📞 CALL MODE: ON' : '📞 CALL MODE: OFF'; }
-function toggleCall(){ CALL = !CALL; save('bb-callmode', CALL); var c = document.getElementById('call-chip'); if (c) c.textContent = callChipText(); boostVol();
+function toggleCall(){ CALL = !CALL; save('bb-callmode', CALL); var c = document.getElementById('call-chip'); if (c) c.textContent = callChipText();
   if (MIC.on) { micOff(); listen(); } }
 function audioMode(recording){ try { if (IS_TOUCH && navigator.audioSession) navigator.audioSession.type = recording ? 'play-and-record' : 'playback'; } catch(e) {} }
 var MIC = { on: false, buf: '', mute: 0, missed: false, restarting: 0, skipFinal: 0, fails: 0 };
@@ -3779,7 +3795,7 @@ function micOff(){
   MIC.on = false; MIC.buf = ''; MIC.held = false; MIC.talk = false;
   if (DICT) { try { DICT.stop().catch(function(){}); } catch(e) {} }
   var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
-  audioMode(false); micUI(); boostVol();
+  audioMode(false); micUI();
 }
 function listen(){   // the 🎤 button: on / off — it only turns the mic on or off, it never moves to another question
   clearTimeout(MIC.adv);   // a tap on the mic cancels a pending automatic "next question"
@@ -3789,7 +3805,7 @@ function listen(){   // the 🎤 button: on / off — it only turns the mic on o
   if (DICT) { MIC.mode = 'dict'; dictStart(DICT_LANG ? HE_LANGS.indexOf(DICT_LANG) : 0); }
   else if (SR) { MIC.mode = 'native'; nativeStart(); }
   else { MIC.on = false; micMsg('This browser can\'t listen. Try Chrome — or tap 🔊 to hear it.'); }
-  micUI(); boostVol();
+  micUI();
 }
 function dictStart(i){
   DICT.start({ language: HE_LANGS[i] }).then(function(){ DICT_LANG = HE_LANGS[i]; }).catch(function(err){
@@ -3814,8 +3830,8 @@ function nativeStart(){
       micHeard(alts, ev.results[i].isFinal);
     } };
   r.onerror = function(e){ if (rec !== r) return;
-    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { MIC.on = false; micUI(); micMsg('🎤 Please allow the microphone (click the 🔒 next to the web address).'); }
-    else if (e.error === 'network' || e.error === 'audio-capture') { MIC.fails++; if (MIC.fails >= 4) { rec = null; MIC.on = false; micUI(); micMsg(e.error === 'network' ? 'The speech service can\'t be reached — check the internet, then tap 🎤.' : 'No microphone found — check it is plugged in, then tap 🎤.'); } } };
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { micOff(); micMsg('🎤 Please allow the microphone (click the 🔒 next to the web address).'); }
+    else if (e.error === 'network' || e.error === 'audio-capture') { MIC.fails++; if (MIC.fails >= 4) { micOff(); micMsg(e.error === 'network' ? 'The speech service can\'t be reached — check the internet, then tap 🎤.' : 'No microphone found — check it is plugged in, then tap 🎤.'); } } };
   r.onend = function(){ if (rec !== r) return; rec = null; if (MIC.on) { clearTimeout(MIC.restarting); MIC.restarting = setTimeout(function(){ if (MIC.on && !rec) { try { nativeStart(); } catch(e) {} } }, 250); } };
   try { r.start(); } catch(e) {}
 }
@@ -3916,7 +3932,7 @@ function speak(parts, done){
 }
 function sayEn(text, cb){
   var fin = false; function f(){ if (fin) return; fin = true; cb(); }
-  var rec = recordingFor(text); if (BOOST) AC();   // Hila's recording when there is one (the English sentences), so it's the same voice as the Hebrew
+  var rec = recordingFor(text); if (IS_TOUCH && _ac) AC();   // Hila's recording when there is one (the English sentences), so it's the same voice as the Hebrew
   if (rec) { setTimeout(f, 3000 + text.length * 120);
     try { if (!voiceAudio) voiceAudio = new Audio(); voiceAudio.onended = f; voiceAudio.onerror = f; voiceAudio.src = rec; voiceAudio.volume = 1;
       voiceAudio.defaultPlaybackRate = voiceAudio.playbackRate = 1; var pr = voiceAudio.play(); if (pr && pr.catch) pr.catch(f); return; } catch(e) {} }
@@ -3929,7 +3945,7 @@ function recordingFor(t){ var V = window.BB_VOICES, TV = window.BB_TALK; if (TV 
 function sayHe(text, cb){
   var fin = false, started = false, fell = false; function f(){ if (fin) return; fin = true; cb(); }
   setTimeout(f, 2500 + text.length * 160);
-  var rec0 = recordingFor(text); if (BOOST) AC();
+  var rec0 = recordingFor(text); if (IS_TOUCH && _ac) AC();
   if (rec0) { try { if (!voiceAudio) voiceAudio = new Audio(); voiceAudio.onended = f; voiceAudio.onerror = function(){ deviceOrOnline(); };
       voiceAudio.src = rec0; voiceAudio.volume = 1; try { voiceAudio.preservesPitch = true; voiceAudio.webkitPreservesPitch = true; } catch(e) {}
       voiceAudio.defaultPlaybackRate = voiceAudio.playbackRate = 0.9;
@@ -3954,23 +3970,46 @@ var MUS_MENU = document.getElementById('music-menu'), MUS_L1 = document.getEleme
 var MUS = MUS_MENU, MUSIC_LVL = load('betbinyan-musvol', 0.5), MUS_ON = load('betbinyan-muson', true), DUCKED = false;
 // iPhone/iPad ignore an audio player's volume, so the songs play through one Web Audio volume knob instead
 var MUS_G = null;
-var BOOST = null;   // phones: everything goes through one louder output (with a limiter so it doesn't crackle)
-// Call mode only boosts while the mic is really on (it's quiet then); the rest of the time the sound goes straight out, untouched.
-var BOOST_LIM = null, BOOST_ON = null;
-function boostOut(){ var c = AC(); if (!IS_TOUCH) return c.destination; if (BOOST) return BOOST;
-  try { var comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = .003; comp.release.value = .2;
-    var trim = c.createGain(); trim.gain.value = 0.85; comp.connect(trim); trim.connect(c.destination);   // headroom: the limiter alone still let loud starts go over and crackle
-    var b = c.createGain(); BOOST_LIM = comp; BOOST = b; boostVol();
-    if (!voiceAudio) voiceAudio = new Audio(); c.createMediaElementSource(voiceAudio).connect(b);   // Hila's voice too
-  } catch(e) { if (!BOOST) return c.destination; }
-  return BOOST; }
-function boostVol(){ if (!BOOST) return; var on = callOn() && MIC.on; if (on === BOOST_ON) return; BOOST_ON = on;
-  try { BOOST.disconnect(); } catch(e) {}
-  try { BOOST.gain.value = on ? CALL_BOOST : 1; BOOST.connect(on ? BOOST_LIM : AC().destination); } catch(e) { try { BOOST.connect(AC().destination); } catch(x) {} } }
+function boostOut(){ return AC().destination; }   // sound goes straight out: no boost, no limiter
+// iPad/iPhone: each song is unpacked once (small: mono, 24 kHz) and played from memory. Feeding live audio players through
+// Web Audio crackles on older iPads, and they ignore a player's own volume. The voice plays on its own, outside Web Audio.
+var SONGS = [];
+function tabletSong(el){
+  var o = { src: null, buf: null, load: null, want: false, at: 0, t0: 0, ended: null }; SONGS.push(o);
+  function decode(){
+    if (o.load) return o.load;
+    SONGS.forEach(function(x){ if (x !== o && !x.src) { x.buf = null; x.load = null; } });   // one song in memory at a time
+    return o.load = new Promise(function(ok, no){
+      var u = el.getAttribute('src'), bin = atob(u.slice(u.indexOf(',') + 1)), a = new Uint8Array(bin.length), d = null;
+      for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+      try { d = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 24000); } catch(e) { d = AC(); }   // very old iPads only unpack at full rate
+      d.decodeAudioData(a.buffer, function(b){
+        if (b.numberOfChannels > 1) { try { var m = AC().createBuffer(1, b.length, b.sampleRate), M = m.getChannelData(0), L = b.getChannelData(0), Rr = b.getChannelData(1);
+          for (var k = 0; k < M.length; k++) M[k] = (L[k] + Rr[k]) / 2; b = m; } catch(e) {} }
+        ok(b); }, no);
+    }).then(function(b){ o.buf = b; return b; });
+  }
+  function start(){
+    if (!o.want || o.src || !o.buf) return;
+    var c = AC(), n = c.createBufferSource(), g = c.createGain(); n.buffer = o.buf; n.loop = el.loop; n.connect(g); g.connect(musGraph() || c.destination);
+    g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.linearRampToValueAtTime(1, c.currentTime + .03);
+    n.onended = function(){ if (o.src !== n) return; o.src = null; o.want = false; o.at = 0; if (o.ended) o.ended(); };
+    o.src = n; o.g = g; o.t0 = c.currentTime - o.at; n.start(0, o.at);
+  }
+  return {
+    play: function(){ o.want = true; if (!o.src) decode().then(start).catch(function(){ o.load = null; }); return Promise.resolve(); },
+    pause: function(){ o.want = false; var n = o.src; if (!n) return; o.src = null; n.onended = null;
+      var t = AC().currentTime; o.at = (t - o.t0) % o.buf.duration;
+      try { o.g.gain.setValueAtTime(1, t); o.g.gain.linearRampToValueAtTime(0, t + .03); n.stop(t + .04); } catch(e) {} },   // a tiny fade, so stopping doesn't click
+    addEventListener: function(k, f){ if (k === 'ended') o.ended = f; },
+    get playing(){ return !!o.src; }, get currentTime(){ return o.at; }, set currentTime(v){ o.at = v; }, get volume(){ return 1; }, set volume(v){}
+  };
+}
+if (IS_TOUCH) { MUS_MENU = tabletSong(MUS_MENU); MUS_L1 = tabletSong(MUS_L1); MUS_L3 = tabletSong(MUS_L3); MUS_WIN = tabletSong(MUS_WIN); MUS = MUS_MENU; }
 function musGraph(){
   if (MUS_G) return MUS_G;
   try { var c = AC(), g = c.createGain(); g.connect(boostOut());
-    [MUS_MENU, MUS_L1, MUS_L3, MUS_WIN].forEach(function(a){ c.createMediaElementSource(a).connect(g); a.volume = 1; });
+    if (!IS_TOUCH) [MUS_MENU, MUS_L1, MUS_L3, MUS_WIN].forEach(function(a){ c.createMediaElementSource(a).connect(g); a.volume = 1; });
     MUS_G = g; musVol(); } catch(e) { MUS_G = null; }
   return MUS_G;
 }
@@ -3997,7 +4036,8 @@ var _ac = null; function AC(){ if (!_ac) { var K = window.AudioContext || window
   if (IS_TOUCH) { try { _ac = new K({ latencyHint: 'playback' }); } catch(e) {} }   // iPad/iPhone: a bigger sound buffer, so a slower tablet doesn't pop and crackle
   if (!_ac) _ac = new K(); } if (_ac.state !== 'running' && _ac.state !== 'closed') { try { var pr = _ac.resume(); if (pr && pr.catch) pr.catch(function(){}); } catch(e) {} } return _ac; }
 function tone(f, t0, d, type, vol){ try { var c = AC(), o = c.createOscillator(), g = c.createGain(); o.type = type || 'square'; o.frequency.value = f;
-  g.gain.setValueAtTime(vol || .08, c.currentTime + t0); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + d); o.connect(g); g.connect(boostOut()); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + d + .02); } catch(e) {} }
+  if (IS_TOUCH) { g.gain.setValueAtTime(.0001, c.currentTime + t0); g.gain.linearRampToValueAtTime(vol || .08, c.currentTime + t0 + .005); } else g.gain.setValueAtTime(vol || .08, c.currentTime + t0);   // a soft start, so it doesn't click
+  g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + t0 + d); o.connect(g); g.connect(boostOut()); o.start(c.currentTime + t0); o.stop(c.currentTime + t0 + d + .02); } catch(e) {} }
 function sfxTick(){ tone(880, 0, .08, 'square', .05); }
 function sfxGood(){ [523, 659, 784, 1047].forEach(function(f, i){ tone(f, i * .07, .18, 'triangle', .1); }); }
 function sfxBad(){ tone(220, 0, .18, 'sawtooth', .06); tone(165, .12, .25, 'sawtooth', .06); }
@@ -4009,7 +4049,7 @@ function sfxWin(){ if (typeof MUS_WIN !== 'undefined' && MUS === MUS_WIN && !MUS
 function titleMoonShape(sid, cid, lastSel){   // the same moon for the opening page and the end screen
   var T = document.getElementById(sid || 'screen-title'), hub = document.getElementById(cid || 'city-hub'), tr = T.getBoundingClientRect(), hr = hub.getBoundingClientRect();
   var top = hr.top - tr.top + T.scrollTop + hr.height * .14, links = T.querySelector(lastSel || '.t-links'), lb = links ? links.getBoundingClientRect().bottom - tr.top + T.scrollTop : 0;
-  var bottom = Math.max(T.clientHeight - 6, lb + 24), ry = Math.max(80, (bottom - top) / 2), W = T.clientWidth;   // the moon is a circle that covers the menu; on wide screens it is bigger and runs off the bottom
+  var bottom = Math.max(T.clientHeight - 6, lb + (IS_TOUCH && lb <= T.clientHeight ? -6 : 24)), ry = Math.max(80, (bottom - top) / 2), W = T.clientWidth;   // the moon is a circle that covers the menu; on wide screens it is bigger and runs off the bottom
   return { shade: hr.bottom - tr.top + T.scrollTop, x: W / 2, y: top + Math.max(ry, W * .6), rx: Math.max(ry, W * .6), ry: Math.max(ry, W * .6), top: top, h: Math.max(T.clientHeight, bottom + 6), W: W,
            vx: tr.left, vy: tr.top - T.scrollTop };
 }
