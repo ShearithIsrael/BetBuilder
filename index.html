@@ -3792,6 +3792,7 @@ function micRelease(){
   }, 120);
 }
 function micOff(){
+  if (MIC.on || rec) soundStale();
   MIC.on = false; MIC.buf = ''; MIC.held = false; MIC.talk = false;
   if (DICT) { try { DICT.stop().catch(function(){}); } catch(e) {} }
   var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
@@ -4031,6 +4032,23 @@ MUS_WIN.addEventListener('ended', function(){ if (MUS !== MUS_WIN) return; MUS =
 function toggleMusic(){ MUS_ON = !MUS_ON; save('betbinyan-muson', MUS_ON); if (MUS_ON) startMusic(); else MUS.pause(); setMusicLevel(MUSIC_LVL); }
 document.getElementById('mus-range').value = Math.round(MUSIC_LVL * 100); setMusicLevel(MUSIC_LVL);
 document.addEventListener('pointerdown', function once(){ musGraph(); startMusic(); document.removeEventListener('pointerdown', once, true); }, true);   // the volume knob is built inside the first tap, which iOS requires
+// iPad/iPhone: a sound engine that was started around microphone use can stay quiet and crackly for good. So on entering the game
+// (also when coming back to it from another game or app) and after the mic closes, the next tap starts a brand-new one.
+var SOUND_OLD = IS_TOUCH ? Date.now() : 0;
+function soundStale(){ if (IS_TOUCH) SOUND_OLD = Date.now(); }
+function freshSound(){
+  if (!SOUND_OLD || MIC.on || rec || Date.now() - SOUND_OLD < 800) return;   // give the iPad a moment to let go of the mic first
+  SOUND_OLD = 0; audioMode(false);
+  var on = [MUS_MENU, MUS_L1, MUS_L3, MUS_WIN].filter(function(m){ return !m.paused; });
+  on.forEach(function(m){ m.pause(); });
+  var old = _ac; _ac = null; MUS_G = null; if (old) try { var p = old.close(); if (p && p.catch) p.catch(function(){}); } catch(e) {}
+  musGraph(); on.forEach(function(m){ m.play(); });
+}
+if (IS_TOUCH) {
+  document.addEventListener('touchend', freshSound, true);
+  window.addEventListener('pageshow', function(e){ if (e.persisted) soundStale(); });
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden) soundStale(); });
+}
 document.addEventListener('touchend', function(){ if (_ac && _ac.state !== 'running') try { _ac.resume(); } catch(e) {} }, true);   // iOS pauses Web Audio after a call or the lock screen; the next tap wakes it
 var _ac = null; function AC(){ if (!_ac) { var K = window.AudioContext || window.webkitAudioContext;
   if (IS_TOUCH) { try { _ac = new K({ latencyHint: 'playback' }); } catch(e) {} }   // iPad/iPhone: a bigger sound buffer, so a slower tablet doesn't pop and crackle
