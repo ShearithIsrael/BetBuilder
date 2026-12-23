@@ -3740,11 +3740,12 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
 var IS_TOUCH = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 // CALL MODE (phones and tablets, a test): like a phone call, the mic stays open while Hila talks — no beeps, nothing cut off.
 // What the mic hears while she talks is thrown away.
-var CALL = IS_TOUCH && load('bb-callmode', true);
+// Off unless the player turns it on: normal mode sounds better. (New setting name, so an old saved ON doesn't carry over.)
+var CALL = IS_TOUCH && load('bb-callmode2', false);
 function callOn(){ return CALL && MIC.mode === 'native'; }
 function callChip(){ return IS_TOUCH ? '<button class="call-chip" id="call-chip" onclick="toggleCall()">' + callChipText() + '</button>' : ''; }
 function callChipText(){ return CALL ? '📞 CALL MODE: ON' : '📞 CALL MODE: OFF'; }
-function toggleCall(){ CALL = !CALL; save('bb-callmode', CALL); var c = document.getElementById('call-chip'); if (c) c.textContent = callChipText();
+function toggleCall(){ CALL = !CALL; save('bb-callmode2', CALL); var c = document.getElementById('call-chip'); if (c) c.textContent = callChipText();
   if (MIC.on) { micOff(); listen(); } }
 function audioMode(recording){ try { if (IS_TOUCH && navigator.audioSession) navigator.audioSession.type = recording ? 'play-and-record' : 'playback'; } catch(e) {} }
 var MIC = { on: false, buf: '', mute: 0, missed: false, restarting: 0, skipFinal: 0, fails: 0 };
