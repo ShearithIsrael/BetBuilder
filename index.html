@@ -3796,7 +3796,7 @@ function micOff(){
   MIC.on = false; MIC.buf = ''; MIC.held = false; MIC.talk = false;
   if (DICT) { try { DICT.stop().catch(function(){}); } catch(e) {} }
   var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
-  audioMode(false); micUI();
+  audioMode(false); micUI(); boostVol();
 }
 function listen(){   // the 🎤 button: on / off — it only turns the mic on or off, it never moves to another question
   clearTimeout(MIC.adv);   // a tap on the mic cancels a pending automatic "next question"
@@ -3822,7 +3822,7 @@ function dictStart(i){
   });
 }
 function nativeStart(){
-  audioMode(true); var r = new SR(); rec = r;
+  audioMode(true); boostVol(); var r = new SR(); rec = r;
   r.lang = 'he-IL'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5;
   r.onresult = function(ev){ if (rec !== r) return; MIC.fails = 0;
     for (var i = ev.resultIndex; i < ev.results.length; i++) {
@@ -3917,7 +3917,7 @@ function unlockAudio(){
   try { if ('speechSynthesis' in window) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch(e) {}
   try { AC(); } catch(e) {}
 }
-function stopVoice(){ if (typeof MIC !== 'undefined') { MIC.mute = Math.min(MIC.mute, Date.now() + 300); micRelease(); } speakId++; try { speechSynthesis.cancel(); } catch(e) {} try { if (voiceAudio) voiceAudio.pause(); } catch(e) {} duck(false); }
+function stopVoice(){ stopVoiceNode(); if (typeof MIC !== 'undefined') { MIC.mute = Math.min(MIC.mute, Date.now() + 300); micRelease(); } speakId++; try { speechSynthesis.cancel(); } catch(e) {} try { if (voiceAudio) voiceAudio.pause(); } catch(e) {} duck(false); }
 function speak(parts, done){
   stopVoice(); var id = ++speakId, i = 0; duck(true); MIC.mute = Date.now() + 60000; micHold();
   var settle = Math.max(0, (MIC.settle || 0) - Date.now());
@@ -3935,11 +3935,17 @@ function sayEn(text, cb){
   var fin = false; function f(){ if (fin) return; fin = true; cb(); }
   var rec = recordingFor(text); if (IS_TOUCH && _ac) AC();   // Hila's recording when there is one (the English sentences), so it's the same voice as the Hebrew
   if (rec) { setTimeout(f, 3000 + text.length * 120);
+    if (micLoud() && /^data:/.test(rec)) { playLoud(rec, 1, f, player); return; }
+    player(); return; }
+  function player(){
     try { if (!voiceAudio) voiceAudio = new Audio(); voiceAudio.onended = f; voiceAudio.onerror = f; voiceAudio.src = rec; voiceAudio.volume = 1;
-      voiceAudio.defaultPlaybackRate = voiceAudio.playbackRate = 1; var pr = voiceAudio.play(); if (pr && pr.catch) pr.catch(f); return; } catch(e) {} }
+      voiceAudio.defaultPlaybackRate = voiceAudio.playbackRate = 1; var pr = voiceAudio.play(); if (pr && pr.catch) pr.catch(f); return; } catch(e) { device(); } }
+  device();
+  function device(){
   if (!('speechSynthesis' in window)) return f();
   try { var u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; if (EN_VOICE) try { u.voice = EN_VOICE; } catch(e) {} u.rate = 0.95; u.volume = 0.9;
     u.onend = f; u.onerror = f; lastUtter = u; speechSynthesis.speak(u); setTimeout(f, 1500 + text.length * 90); } catch(e) { f(); }
+  }
 }
 // Recorded voice (voices.js, made on a Mac with its Israeli voice) — sounds real and the same on every device
 function recordingFor(t){ var V = window.BB_VOICES, TV = window.BB_TALK; if (TV && window.TK && TK.on) { var TVv = TV[TK.voice || 'maya'] || {}, r = TVv[t] || TVv[t.normalize('NFC')]; if (r) return r; } return V ? (V[t] || V[t.normalize('NFC')] || null) : null; }
@@ -3947,11 +3953,14 @@ function sayHe(text, cb){
   var fin = false, started = false, fell = false; function f(){ if (fin) return; fin = true; cb(); }
   setTimeout(f, 2500 + text.length * 160);
   var rec0 = recordingFor(text); if (IS_TOUCH && _ac) AC();
+  if (rec0 && micLoud() && /^data:/.test(rec0)) { playLoud(rec0, .9, f, player); return; }
+  player(); return;
+  function player(){
   if (rec0) { try { if (!voiceAudio) voiceAudio = new Audio(); voiceAudio.onended = f; voiceAudio.onerror = function(){ deviceOrOnline(); };
       voiceAudio.src = rec0; voiceAudio.volume = 1; try { voiceAudio.preservesPitch = true; voiceAudio.webkitPreservesPitch = true; } catch(e) {}
       voiceAudio.defaultPlaybackRate = voiceAudio.playbackRate = 0.9;
       var pr0 = voiceAudio.play(); if (pr0 && pr0.catch) pr0.catch(function(){ deviceOrOnline(); }); return; } catch(e) {} }
-  deviceOrOnline(); return;
+  deviceOrOnline(); }
   function deviceOrOnline(){
   function online(){ if (fell || fin) return; fell = true; try { speechSynthesis.cancel(); } catch(e) {}
     try { if (!voiceAudio) voiceAudio = new Audio(); voiceAudio.onended = f; voiceAudio.onerror = f;
@@ -3971,7 +3980,43 @@ var MUS_MENU = document.getElementById('music-menu'), MUS_L1 = document.getEleme
 var MUS = MUS_MENU, MUSIC_LVL = load('betbinyan-musvol', 0.5), MUS_ON = load('betbinyan-muson', true), DUCKED = false;
 // iPhone/iPad ignore an audio player's volume, so the songs play through one Web Audio volume knob instead
 var MUS_G = null;
-function boostOut(){ return AC().destination; }   // sound goes straight out: no boost, no limiter
+// iPad/iPhone: the iPad turns its sound down while the mic is open. So only while the mic is on in CALL MODE, everything is played
+// 1.5x louder, with a limiter so it can't crackle. The rest of the time, and always on a computer, it goes straight out.
+var BOOST = null, BOOST_LIM = null, BOOST_ON = null;
+function micLoud(){ return IS_TOUCH && callOn() && MIC.on; }
+function boostOut(){ var c = AC(); if (!IS_TOUCH) return c.destination; if (BOOST) return BOOST;
+  try { var comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = .003; comp.release.value = .2;
+    var trim = c.createGain(); trim.gain.value = .85; comp.connect(trim); trim.connect(c.destination);
+    BOOST_LIM = comp; BOOST = c.createGain(); BOOST_ON = null; boostVol();
+  } catch(e) { BOOST = null; return c.destination; }
+  return BOOST; }
+function boostVol(){ if (!BOOST) return; var on = micLoud(); if (on === BOOST_ON) return; BOOST_ON = on;
+  try { BOOST.disconnect(); } catch(e) {}
+  BOOST.gain.value = on ? 1.5 : 1; BOOST.connect(on ? BOOST_LIM : AC().destination); }
+// the recorded voice while the mic is on: unpacked first, then played through the louder output
+var voiceNode = null, voiceTry = 0;
+function stopVoiceNode(){ voiceTry++; var n = voiceNode; voiceNode = null; if (n) { n.onended = null; try { n.stop(); } catch(e) {} } }
+function playLoud(src, rate, done, fail){
+  stopVoiceNode(); var my = voiceTry, c = AC();
+  new Promise(function(ok, no){ var bin = atob(src.slice(src.indexOf(',') + 1)), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    c.decodeAudioData(a.buffer, ok, no); }).then(function(b){
+    if (my !== voiceTry) return; var n = c.createBufferSource(); n.buffer = rate === 1 ? b : slower(c, b, rate); n.connect(boostOut());
+    n.onended = function(){ if (voiceNode !== n) return; voiceNode = null; done(); };
+    voiceNode = n; n.start(c.currentTime + .03);
+  }).catch(function(){ if (my === voiceTry) { voiceNode = null; fail(); } });
+}
+// slow a recording down without making the voice deeper: overlap short pieces, each lined up with the one before
+function slower(c, b, rate){
+  var x = b.getChannelData(0), sr = b.sampleRate, H = Math.round(sr * .015), S = Math.round(sr * .008), N = Math.floor(x.length / rate), out = c.createBuffer(1, N, sr), y = out.getChannelData(0), prev = 0;
+  for (var i = 0; i < H && i < N; i++) y[i] = x[i];
+  for (var o = H; o < N; o += H) {
+    var want = prev + H, mid = Math.round(o * rate), best = mid, top = -Infinity;
+    for (var p = Math.max(0, mid - S); p <= mid + S; p += 2) { var dot = 0, e = 1e-6; for (var k = 0; k < H; k += 4) { var v = x[p + k] || 0; dot += v * (x[want + k] || 0); e += v * v; } dot /= Math.sqrt(e); if (dot > top) { top = dot; best = p; } }
+    for (var j = 0; j < H && o + j < N; j++) { var w = j / H; y[o + j] = (x[want + j] || 0) * (1 - w) + (x[best + j] || 0) * w; }
+    prev = best;
+  }
+  return out;
+}
 // iPad/iPhone: each song is unpacked once (small: mono, 24 kHz) and played from memory. Feeding live audio players through
 // Web Audio crackles on older iPads, and they ignore a player's own volume. The voice plays on its own, outside Web Audio.
 var SONGS = [];
@@ -4037,11 +4082,11 @@ document.addEventListener('pointerdown', function once(){ musGraph(); startMusic
 var SOUND_OLD = IS_TOUCH ? Date.now() : 0;
 function soundStale(){ if (IS_TOUCH) SOUND_OLD = Date.now(); }
 function freshSound(){
-  if (!SOUND_OLD || MIC.on || rec || Date.now() - SOUND_OLD < 800) return;   // give the iPad a moment to let go of the mic first
+  if (!SOUND_OLD || MIC.on || rec || voiceNode || Date.now() - SOUND_OLD < 800) return;   // give the iPad a moment to let go of the mic first
   SOUND_OLD = 0; audioMode(false);
   var on = [MUS_MENU, MUS_L1, MUS_L3, MUS_WIN].filter(function(m){ return !m.paused; });
   on.forEach(function(m){ m.pause(); });
-  var old = _ac; _ac = null; MUS_G = null; if (old) try { var p = old.close(); if (p && p.catch) p.catch(function(){}); } catch(e) {}
+  var old = _ac; _ac = null; MUS_G = null; BOOST = BOOST_LIM = BOOST_ON = null; if (old) try { var p = old.close(); if (p && p.catch) p.catch(function(){}); } catch(e) {}
   musGraph(); on.forEach(function(m){ m.play(); });
 }
 if (IS_TOUCH) {
