@@ -129,7 +129,6 @@ button{font:inherit;color:inherit}
 @keyframes micpulse{0%,100%{box-shadow:0 0 10px rgba(61,232,154,.4)}50%{box-shadow:0 0 26px rgba(61,232,154,.85)}}
 .mic-row{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:4px}
 .heard{font-size:clamp(16px,4.2vw,20px);color:#9a94c0;min-height:24px;text-align:center}
-.call-chip{font:inherit;font-size:11px;letter-spacing:1px;color:#9a94c0;background:none;border:1px solid #3a3560;border-radius:12px;padding:3px 10px;cursor:pointer}
 .heard .heb{font-size:clamp(18px,5vw,24px);color:var(--cream)}
 .skip{font-family:'Press Start 2P',monospace;font-size:clamp(6px,1.6vw,8px);background:transparent;border:1px solid var(--line);color:#9a94c0;border-radius:4px;padding:7px 10px;cursor:pointer}
 .fb{min-height:28px;margin-top:6px;font-family:'Press Start 2P',monospace;font-size:clamp(8px,2.2vw,12px);text-align:center;line-height:1.6;padding:0 10px}
@@ -1002,7 +1001,7 @@ function showQ(){
     if (lv === 8) { shuffle([q.f].concat(distractors(q))).forEach(function(f){ addAns(A, heWord(f), '', f === q.f); }); }
     else {
       A.className = '';
-      A.innerHTML = '<div class="mic-row"><button class="mic" id="mic" onclick="listen()">🎤</button><div class="heard" id="heard">Tap 🎤 once, then just read — it keeps listening</div>' + callChip() +
+      A.innerHTML = '<div class="mic-row"><button class="mic" id="mic" onclick="listen()">🎤</button><div class="heard" id="heard">Tap 🎤 once, then just read — it keeps listening</div>' +
         '<button class="skip" onclick="hearAnswer()">🔊 HEAR IT</button></div>'; micUI();
     }
   } else if (lv === 1) {
@@ -1040,7 +1039,7 @@ function showQ(){
       shuffle([q.f].concat(opts)).forEach(function(f){ addAns(A, heWord(f), '', f === q.f); });
     } else {
       A.className = '';
-      A.innerHTML = '<div class="mic-row"><button class="mic" id="mic" onclick="listen()">🎤</button><div class="heard" id="heard">Tap 🎤 once, then just read — it keeps listening</div>' + callChip() +
+      A.innerHTML = '<div class="mic-row"><button class="mic" id="mic" onclick="listen()">🎤</button><div class="heard" id="heard">Tap 🎤 once, then just read — it keeps listening</div>' +
         '<button class="skip" onclick="hearAnswer()">🔊 HEAR THE ANSWER</button></div>'; micUI();
       if (lv === 6) document.getElementById('heard').textContent = 'Tap 🎤 once, then say the missing verb';
       if (lv === 5 && !MIC.on) document.getElementById('heard').textContent = 'Tap 🎤 once, then read the whole sentence';
@@ -3738,15 +3737,6 @@ var SR = window.SpeechRecognition || window.webkitSpeechRecognition, rec = null;
 // iPhone/iPad: while the mic is open the phone is in "call" mode and plays sound quietly and muffled through it.
 // Safari lets a page say which mode it wants, so switch to playback the moment the mic closes and wait a beat before talking.
 var IS_TOUCH = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-// CALL MODE (phones and tablets, a test): like a phone call, the mic stays open while Hila talks — no beeps, nothing cut off.
-// What the mic hears while she talks is thrown away.
-// Off unless the player turns it on: normal mode sounds better. (New setting name, so an old saved ON doesn't carry over.)
-var CALL = IS_TOUCH && load('bb-callmode2', false);
-function callOn(){ return CALL && MIC.mode === 'native'; }
-function callChip(){ return IS_TOUCH ? '<button class="call-chip" id="call-chip" onclick="toggleCall()">' + callChipText() + '</button>' : ''; }
-function callChipText(){ return CALL ? '📞 CALL MODE: ON' : '📞 CALL MODE: OFF'; }
-function toggleCall(){ CALL = !CALL; save('bb-callmode2', CALL); var c = document.getElementById('call-chip'); if (c) c.textContent = callChipText();
-  if (MIC.on) { micOff(); listen(); } }
 function audioMode(recording){ try { if (IS_TOUCH && navigator.audioSession) navigator.audioSession.type = recording ? 'play-and-record' : 'playback'; } catch(e) {} }
 var MIC = { on: false, buf: '', mute: 0, missed: false, restarting: 0, skipFinal: 0, fails: 0 };
 var DICT = null, DICT_LANG = null, HE_LANGS = ['he-IL', 'he', 'iw-IL', 'iw'];
@@ -3775,16 +3765,12 @@ function killRec(){ if (MIC.on) return; var r = rec; rec = null; if (r) { try { 
 function micHold(){
   MIC.holdId = (MIC.holdId || 0) + 1;
   if (!MIC.on || MIC.held) return; MIC.held = true; clearTimeout(MIC.restarting);
-  if (callOn() && rec) { MIC.talk = true; return; }   // call mode: keep listening, but ignore everything until she's done
   if (MIC.mode === 'dict' && DICT) { try { DICT.stop().catch(function(){}); } catch(e) {} }
   var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
   if (IS_TOUCH) { audioMode(false); MIC.settle = Date.now() + 1000; }   // give the phone a moment to leave "call" mode before the voice starts
 }
 function micRelease(){
   if (!MIC.held) return; var id = MIC.holdId;
-  if (MIC.talk) { setTimeout(function(){ if (!MIC.held || id !== MIC.holdId || !MIC.talk) return;
-      MIC.talk = false; MIC.held = false; MIC.buf = ''; MIC.skipFinal = 0; MIC.dropPhrase = !!MIC.phraseOpen; MIC.mute = Date.now() + 400;   // the sentence the mic was in the middle of is hers: drop it
-      if (MIC.on && !rec && SR) nativeStart(); }, 120); return; }
   setTimeout(function(){
     if (!MIC.held || id !== MIC.holdId) return;   // the game started talking again
     MIC.held = false; if (!MIC.on) return;
@@ -3796,10 +3782,10 @@ function micRelease(){
 function micOff(){
   clearTimeout(MIC.watch); clearTimeout(MIC.restarting);
   if (MIC.on || rec) soundStale();
-  MIC.on = false; MIC.buf = ''; MIC.held = false; MIC.talk = false;
+  MIC.on = false; MIC.buf = ''; MIC.held = false;
   if (DICT) { try { DICT.stop().catch(function(){}); } catch(e) {} }
   var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
-  audioMode(false); micUI(); boostVol();
+  audioMode(false); micUI();
 }
 function listen(){   // the 🎤 button: on / off — it only turns the mic on or off, it never moves to another question
   clearTimeout(MIC.adv);   // a tap on the mic cancels a pending automatic "next question"
@@ -3832,7 +3818,7 @@ function micRetry(r){
   MIC.restarting = setTimeout(function(){ if (MIC.on && !rec && !MIC.held) nativeStart(); }, 500 * MIC.fails);
 }
 function nativeStart(){
-  audioMode(true); boostVol(); var r = new SR(); rec = r;
+  audioMode(true); var r = new SR(); rec = r;
   r.lang = 'he-IL'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 5;
   r.onresult = function(ev){ if (rec !== r) return; MIC.fails = 0;
     for (var i = ev.resultIndex; i < ev.results.length; i++) {
@@ -3887,7 +3873,7 @@ function latinMatches(q, texts){
 function micNewQuestion(){
   MIC.buf = ''; MIC.skipFinal = 0; MIC.qStart = Date.now();
   if (!MIC.on) return;
-  if ((IS_TOUCH || callOn()) && rec) { if (MIC.phraseOpen) MIC.dropPhrase = true; }   // tablets and call mode: already listening, so no restart (no beep); drop the sentence still being heard
+  if (IS_TOUCH && rec) { if (MIC.phraseOpen) MIC.dropPhrase = true; }   // tablets: already listening, so no restart (no beep); drop the sentence still being heard
   else if (MIC.mode === 'native') { var r = rec; rec = null; if (r) { try { r.onresult = r.onend = r.onerror = null; r.abort(); } catch(e) {} }
     clearTimeout(MIC.restarting); MIC.restarting = setTimeout(function(){ if (MIC.on && !rec) { try { nativeStart(); } catch(e) {} } }, 200); }
   else if (MIC.phraseOpen) MIC.dropPhrase = true;
@@ -3930,7 +3916,7 @@ function unlockAudio(){
   try { if ('speechSynthesis' in window) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch(e) {}
   try { AC(); } catch(e) {}
 }
-function stopVoice(){ stopVoiceNode(); if (typeof MIC !== 'undefined') { MIC.mute = Math.min(MIC.mute, Date.now() + 300); micRelease(); } speakId++; try { speechSynthesis.cancel(); } catch(e) {} try { if (voiceAudio) voiceAudio.pause(); } catch(e) {} duck(false); }
+function stopVoice(){ if (typeof MIC !== 'undefined') { MIC.mute = Math.min(MIC.mute, Date.now() + 300); micRelease(); } speakId++; try { speechSynthesis.cancel(); } catch(e) {} try { if (voiceAudio) voiceAudio.pause(); } catch(e) {} duck(false); }
 function speak(parts, done){
   stopVoice(); var id = ++speakId, i = 0; duck(true); MIC.mute = Date.now() + 60000; micHold();
   var settle = Math.max(0, (MIC.settle || 0) - Date.now());
@@ -3948,7 +3934,6 @@ function sayEn(text, cb){
   var fin = false; function f(){ if (fin) return; fin = true; cb(); }
   var rec = recordingFor(text); if (IS_TOUCH && _ac) AC();   // Hila's recording when there is one (the English sentences), so it's the same voice as the Hebrew
   if (rec) { setTimeout(f, 3000 + text.length * 120);
-    if (micLoud() && /^data:/.test(rec)) { playLoud(rec, 1, f, player); return; }
     player(); return; }
   function player(){
     try { if (!voiceAudio) voiceAudio = new Audio(); voiceAudio.onended = f; voiceAudio.onerror = f; voiceAudio.src = rec; voiceAudio.volume = 1;
@@ -3966,7 +3951,6 @@ function sayHe(text, cb){
   var fin = false, started = false, fell = false; function f(){ if (fin) return; fin = true; cb(); }
   setTimeout(f, 2500 + text.length * 160);
   var rec0 = recordingFor(text); if (IS_TOUCH && _ac) AC();
-  if (rec0 && micLoud() && /^data:/.test(rec0)) { playLoud(rec0, .9, f, player); return; }
   player(); return;
   function player(){
   if (rec0) { try { if (!voiceAudio) voiceAudio = new Audio(); voiceAudio.onended = f; voiceAudio.onerror = function(){ deviceOrOnline(); };
@@ -3998,43 +3982,7 @@ function inLevel(){ return IS_TOUCH && document.body.classList.contains('playing
 function musOn(){ return inLevel() ? PLAY_MUS : MUS_ON; }
 // iPhone/iPad ignore an audio player's volume, so the songs play through one Web Audio volume knob instead
 var MUS_G = null;
-// iPad/iPhone: the iPad turns its sound down while the mic is open. So only while the mic is on in CALL MODE, everything is played
-// 1.5x louder, with a limiter so it can't crackle. The rest of the time, and always on a computer, it goes straight out.
-var BOOST = null, BOOST_LIM = null, BOOST_ON = null;
-function micLoud(){ return IS_TOUCH && callOn() && MIC.on; }
-function boostOut(){ var c = AC(); if (!IS_TOUCH) return c.destination; if (BOOST) return BOOST;
-  try { var comp = c.createDynamicsCompressor(); comp.threshold.value = -10; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = .003; comp.release.value = .2;
-    var trim = c.createGain(); trim.gain.value = .85; comp.connect(trim); trim.connect(c.destination);
-    BOOST_LIM = comp; BOOST = c.createGain(); BOOST_ON = null; boostVol();
-  } catch(e) { BOOST = null; return c.destination; }
-  return BOOST; }
-function boostVol(){ if (!BOOST) return; var on = micLoud(); if (on === BOOST_ON) return; BOOST_ON = on;
-  try { BOOST.disconnect(); } catch(e) {}
-  BOOST.gain.value = on ? 1.5 : 1; BOOST.connect(on ? BOOST_LIM : AC().destination); }
-// the recorded voice while the mic is on: unpacked first, then played through the louder output
-var voiceNode = null, voiceTry = 0;
-function stopVoiceNode(){ voiceTry++; var n = voiceNode; voiceNode = null; if (n) { n.onended = null; try { n.stop(); } catch(e) {} } }
-function playLoud(src, rate, done, fail){
-  stopVoiceNode(); var my = voiceTry, c = AC();
-  new Promise(function(ok, no){ var bin = atob(src.slice(src.indexOf(',') + 1)), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
-    c.decodeAudioData(a.buffer, ok, no); }).then(function(b){
-    if (my !== voiceTry) return; var n = c.createBufferSource(); n.buffer = rate === 1 ? b : slower(c, b, rate); n.connect(boostOut());
-    n.onended = function(){ if (voiceNode !== n) return; voiceNode = null; done(); };
-    voiceNode = n; n.start(c.currentTime + .03);
-  }).catch(function(){ if (my === voiceTry) { voiceNode = null; fail(); } });
-}
-// slow a recording down without making the voice deeper: overlap short pieces, each lined up with the one before
-function slower(c, b, rate){
-  var x = b.getChannelData(0), sr = b.sampleRate, H = Math.round(sr * .015), S = Math.round(sr * .008), N = Math.floor(x.length / rate), out = c.createBuffer(1, N, sr), y = out.getChannelData(0), prev = 0;
-  for (var i = 0; i < H && i < N; i++) y[i] = x[i];
-  for (var o = H; o < N; o += H) {
-    var want = prev + H, mid = Math.round(o * rate), best = mid, top = -Infinity;
-    for (var p = Math.max(0, mid - S); p <= mid + S; p += 2) { var dot = 0, e = 1e-6; for (var k = 0; k < H; k += 4) { var v = x[p + k] || 0; dot += v * (x[want + k] || 0); e += v * v; } dot /= Math.sqrt(e); if (dot > top) { top = dot; best = p; } }
-    for (var j = 0; j < H && o + j < N; j++) { var w = j / H; y[o + j] = (x[want + j] || 0) * (1 - w) + (x[best + j] || 0) * w; }
-    prev = best;
-  }
-  return out;
-}
+function boostOut(){ return AC().destination; }   // sound goes straight out: no boost, no limiter
 // iPad/iPhone: each song is unpacked once (small: mono, 24 kHz) and played from memory. Feeding live audio players through
 // Web Audio crackles on older iPads, and they ignore a player's own volume. The voice plays on its own, outside Web Audio.
 var SONGS = [];
@@ -4103,11 +4051,11 @@ document.addEventListener('pointerdown', function once(){ musGraph(); startMusic
 var SOUND_OLD = IS_TOUCH ? Date.now() : 0;
 function soundStale(){ if (IS_TOUCH) SOUND_OLD = Date.now(); }
 function freshSound(){
-  if (!SOUND_OLD || MIC.on || rec || voiceNode || Date.now() - SOUND_OLD < 800) return;   // give the iPad a moment to let go of the mic first
+  if (!SOUND_OLD || MIC.on || rec || Date.now() - SOUND_OLD < 800) return;   // give the iPad a moment to let go of the mic first
   SOUND_OLD = 0; audioMode(false);
   var on = [MUS_MENU, MUS_L1, MUS_L3, MUS_WIN].filter(function(m){ return !m.paused; });
   on.forEach(function(m){ m.pause(); });
-  var old = _ac; _ac = null; MUS_G = null; BOOST = BOOST_LIM = BOOST_ON = null; if (old) try { var p = old.close(); if (p && p.catch) p.catch(function(){}); } catch(e) {}
+  var old = _ac; _ac = null; MUS_G = null; if (old) try { var p = old.close(); if (p && p.catch) p.catch(function(){}); } catch(e) {}
   musGraph(); on.forEach(function(m){ m.play(); });
 }
 if (IS_TOUCH) {
