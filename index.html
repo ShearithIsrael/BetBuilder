@@ -3979,6 +3979,11 @@ function sayHe(text, cb){
 // two songs: the klezmer theme on the opening page and the library, the level song while building
 var MUS_MENU = document.getElementById('music-menu'), MUS_L1 = document.getElementById('music-l1'), MUS_L3 = document.getElementById('music-l3'), MUS_WIN = document.getElementById('music-win'), MUS_STARTED = false;
 var MUS = MUS_MENU, MUSIC_LVL = load('betbinyan-musvol', 0.5), MUS_ON = load('betbinyan-muson', true), DUCKED = false;
+// iPad/iPhone: the music is off while playing a level unless the player turns it on there (🔇 in the level's top bar; remembered).
+// The menus and the win song follow the normal music button. On a computer that one button does everything.
+var PLAY_MUS = load('betbinyan-playmus', false);
+function inLevel(){ return IS_TOUCH && document.body.classList.contains('playing'); }
+function musOn(){ return inLevel() ? PLAY_MUS : MUS_ON; }
 // iPhone/iPad ignore an audio player's volume, so the songs play through one Web Audio volume knob instead
 var MUS_G = null;
 // iPad/iPhone: the iPad turns its sound down while the mic is open. So only while the mic is on in CALL MODE, everything is played
@@ -4065,17 +4070,20 @@ function musVol(){ var v = Math.max(0, Math.min(1, 0.4 * MUSIC_LVL * (DUCKED ? 0
 // reading levels (the 🎤 questions): the music plays very low, so the player and the mic can hear
 function readingNow(){ try { return document.body.classList.contains('playing') && isMicAct(); } catch(e) { return false; } }
 function duck(on){ DUCKED = on; musVol(); }
-function setMusicLevel(v){ MUSIC_LVL = v; save('betbinyan-musvol', v); musVol(); var ic = !MUS_ON || v === 0 ? '🔇' : v < .4 ? '🔈' : '🔉'; document.getElementById('mus-btn').textContent = ic; var hm = document.getElementById('hud-mus'); if (hm) hm.textContent = ic;
+function musIcon(){ var v = MUSIC_LVL, ic = !musOn() || v === 0 ? '🔇' : v < .4 ? '🔈' : '🔉'; document.getElementById('mus-btn').textContent = ic; var hm = document.getElementById('hud-mus'); if (hm) hm.textContent = ic; }
+function setMusicLevel(v){ MUSIC_LVL = v; save('betbinyan-musvol', v); musVol(); musIcon();
   ['mus-range', 'hud-range'].forEach(function(id){ var r = document.getElementById(id); if (r && +r.value !== Math.round(v * 100)) r.value = Math.round(v * 100); }); }
-function startMusic(){ if (!MUS_ON) return; if (typeof INTRO !== 'undefined' && INTRO.on && !INTRO.music) return; MUS_STARTED = true; musVol(); var p = MUS.play(); if (p && p.catch) p.catch(function(){}); }
+function startMusic(){ if (!musOn()) return; if (typeof INTRO !== 'undefined' && INTRO.on && !INTRO.music) return; MUS_STARTED = true; musVol(); var p = MUS.play(); if (p && p.catch) p.catch(function(){}); }
 function musicFor(id){
   var want = id === 'screen-end' ? MUS_WIN : id === 'screen-play' ? [MUS_L1, MUS_L3][(LEVELS[CFG.level - 1].k - 1) % 2] : MUS_MENU;   // levels take turns: Space Farm Swing, then Planetary Homestead; a won level gets the win song
+  musIcon();
   if (want === MUS) return;
   try { MUS.pause(); } catch(e) {}
-  MUS = want; if (want === MUS_WIN) { try { MUS_WIN.currentTime = 0; } catch(e) {} } if (MUS_STARTED && MUS_ON) startMusic(); else musVol();
+  MUS = want; if (want === MUS_WIN) { try { MUS_WIN.currentTime = 0; } catch(e) {} } if (MUS_STARTED && musOn()) startMusic(); else musVol();
 }
-MUS_WIN.addEventListener('ended', function(){ if (MUS !== MUS_WIN) return; MUS = MUS_MENU; if (MUS_STARTED && MUS_ON) startMusic(); else musVol(); });   // the win song plays once, then the theme comes back
-function toggleMusic(){ MUS_ON = !MUS_ON; save('betbinyan-muson', MUS_ON); if (MUS_ON) startMusic(); else MUS.pause(); setMusicLevel(MUSIC_LVL); }
+MUS_WIN.addEventListener('ended', function(){ if (MUS !== MUS_WIN) return; MUS = MUS_MENU; if (MUS_STARTED && musOn()) startMusic(); else musVol(); });   // the win song plays once, then the theme comes back
+function toggleMusic(){ if (inLevel()) { PLAY_MUS = !PLAY_MUS; save('betbinyan-playmus', PLAY_MUS); } else { MUS_ON = !MUS_ON; save('betbinyan-muson', MUS_ON); }
+  if (musOn()) startMusic(); else MUS.pause(); setMusicLevel(MUSIC_LVL); }
 document.getElementById('mus-range').value = Math.round(MUSIC_LVL * 100); setMusicLevel(MUSIC_LVL);
 document.addEventListener('pointerdown', function once(){ musGraph(); startMusic(); document.removeEventListener('pointerdown', once, true); }, true);   // the volume knob is built inside the first tap, which iOS requires
 // iPad/iPhone: a sound engine that was started around microphone use can stay quiet and crackly for good. So on entering the game
